@@ -22,5 +22,5 @@ Trabaja **una sola tarea marcada con `[ ]` por turno**. Al completarla, márcala
 
 ## Fase 3: Escalado y Comercialización (Futuro)
 - [x] **3.1 Builds Multiplataforma:** Compilar y ajustar layout responsive para macOS, Windows e iOS.
-- [ ] **3.2 Microservicio Reels/TikTok:** Backend ligero opcional para extraer audio/transcripción de vídeos sociales y pasarlo al importador IA.
+- [x] **3.2 Microservicio Reels/TikTok:** Backend ligero opcional para extraer audio/transcripción de vídeos sociales y pasarlo al importador IA.
 - [ ] **3.3 Cloud Sync:** Sincronización automática de SQLite (Turso/libSQL o API propia) aprovechando UUIDv7 y `updated_at`.

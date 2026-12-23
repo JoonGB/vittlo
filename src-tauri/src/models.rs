@@ -136,6 +136,16 @@ pub struct AiImportPayload {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SocialImportPayload {
+    pub url: String,
+    pub extractor_url: String,
+    pub extractor_token: Option<String>,
+    pub api_key: String,
+    #[serde(default)]
+    pub provider: AiProvider,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BackupPayload {
     pub schema_version: u32,
     pub exported_at: String,

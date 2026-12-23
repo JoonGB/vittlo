@@ -8,12 +8,14 @@ import {
 import {
   Archive,
   Check,
+  Clapperboard,
   Copy,
   Database,
   Download,
   Eye,
   EyeOff,
   KeyRound,
+  Link2,
   Loader2,
   Save,
   Settings as SettingsIcon,
@@ -389,6 +391,63 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
                     <Eye className="h-4 w-4" />
                   )}
                 </button>
+              </div>
+            </div>
+
+            <div className="border-t border-stone-100 pt-4">
+              <div className="mb-2 flex items-center gap-2">
+                <Clapperboard className="h-4 w-4 text-amber-600" />
+                <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+                  Microservicio Reels / TikTok (opcional)
+                </span>
+              </div>
+              <p className="mb-3 text-xs leading-relaxed text-stone-500">
+                Conecta tu instancia de{" "}
+                <code className="rounded bg-stone-100 px-1 py-0.5 text-[11px] text-stone-700">
+                  services/social-extractor
+                </code>{" "}
+                para extraer transcripción o audio de vídeos sociales.
+              </p>
+
+              <div className="space-y-3">
+                <div className="relative">
+                  <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                  <input
+                    id="social-extractor-url"
+                    type="url"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    value={settings.social_extractor_url}
+                    onChange={(e) => {
+                      setSettings((prev) => ({
+                        ...prev,
+                        social_extractor_url: e.target.value,
+                      }));
+                      setSavedFeedback(false);
+                    }}
+                    placeholder="http://localhost:8000"
+                    className="h-11 w-full rounded-xl border border-stone-200 bg-stone-50 pl-10 pr-3.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <input
+                  id="social-extractor-token"
+                  type={showKey ? "text" : "password"}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={settings.social_extractor_token}
+                  onChange={(e) => {
+                    setSettings((prev) => ({
+                      ...prev,
+                      social_extractor_token: e.target.value,
+                    }));
+                    setSavedFeedback(false);
+                  }}
+                  placeholder="Bearer token (opcional)"
+                  className="h-11 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-500 focus:bg-white focus:outline-none"
+                />
               </div>
             </div>
 

@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import {
   Camera,
+  Clapperboard,
   Download,
   FileText,
   Globe,
@@ -17,7 +24,11 @@ import {
   loadSettings,
   type AppSettings,
 } from "../lib/settings";
-import { importRecipeWithAi, scrapeRecipeUrl } from "../lib/tauri";
+import {
+  importRecipeFromSocial,
+  importRecipeWithAi,
+  scrapeRecipeUrl,
+} from "../lib/tauri";
 import type { RecipeDraft } from "../lib/types";
 
 interface ImportProps {
@@ -26,7 +37,7 @@ interface ImportProps {
   onOpenSettings: () => void;
 }
 
-type ImportMode = "url" | "ai";
+type ImportMode = "url" | "ai" | "social";
 
 interface AttachedFile {
   name: string;
@@ -67,6 +78,7 @@ export function Import({
 }: ImportProps) {
   const [mode, setMode] = useState<ImportMode>("url");
   const [url, setUrl] = useState("");
+  const [socialUrl, setSocialUrl] = useState("");
   const [recipeText, setRecipeText] = useState("");
   const [attachment, setAttachment] = useState<AttachedFile | null>(null);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -91,6 +103,7 @@ export function Import({
   }, []);
 
   const activeApiKey = getActiveApiKey(settings);
+  const extractorUrl = settings.social_extractor_url.trim();
   const providerLabel =
     settings.ai_provider === "openai" ? "OpenAI" : "Gemini";
 
@@ -163,6 +176,44 @@ export function Import({
     }
   }
 
+  async function handleSocialSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!extractorUrl) {
+      setError(
+        "Configura la URL del microservicio extractor en Ajustes antes de importar vídeos.",
+      );
+      return;
+    }
+    if (!activeApiKey) {
+      setError(
+        `Configura tu API Key de ${providerLabel} en Ajustes para estructurar el vídeo.`,
+      );
+      return;
+    }
+    const trimmed = socialUrl.trim();
+    if (!trimmed) {
+      setError("Pega la URL de un Reel, TikTok o YouTube Short.");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const draft = await importRecipeFromSocial({
+        url: trimmed,
+        extractor_url: extractorUrl,
+        extractor_token: settings.social_extractor_token.trim() || null,
+        api_key: activeApiKey,
+        provider: settings.ai_provider,
+      });
+      onImported(draft);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="min-h-dvh pb-28 md:pb-10">
       <header className="safe-top sticky top-0 z-20 border-b border-stone-200 bg-stone-50/95 backdrop-blur">
@@ -176,26 +227,26 @@ export function Import({
                 Importar receta
               </h1>
               <p className="text-xs text-stone-500">
-                Desde web (JSON-LD) o con IA (texto, foto o PDF)
+                Web (JSON-LD), IA (texto/foto/PDF) o Reels/TikTok
               </p>
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl border border-stone-200 bg-white p-1">
+          <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-xl border border-stone-200 bg-white p-1">
             <button
               type="button"
               onClick={() => {
                 setMode("url");
                 setError(null);
               }}
-              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition ${
+              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition sm:text-sm ${
                 mode === "url"
                   ? "bg-amber-600 text-white"
                   : "text-stone-600 hover:bg-stone-100"
               }`}
             >
               <Globe className="h-4 w-4" />
-              <span>Desde URL</span>
+              <span>URL</span>
             </button>
             <button
               type="button"
@@ -203,21 +254,36 @@ export function Import({
                 setMode("ai");
                 setError(null);
               }}
-              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition ${
+              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition sm:text-sm ${
                 mode === "ai"
                   ? "bg-amber-600 text-white"
                   : "text-stone-600 hover:bg-stone-100"
               }`}
             >
               <Sparkles className="h-4 w-4" />
-              <span>Con IA</span>
+              <span>IA</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode("social");
+                setError(null);
+              }}
+              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition sm:text-sm ${
+                mode === "social"
+                  ? "bg-amber-600 text-white"
+                  : "text-stone-600 hover:bg-stone-100"
+              }`}
+            >
+              <Clapperboard className="h-4 w-4" />
+              <span>Vídeo</span>
             </button>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-4xl space-y-5 px-4 pt-5 md:px-6 md:pt-6 lg:px-8">
-        {mode === "url" ? (
+        {mode === "url" && (
           <>
             <form
               onSubmit={handleUrlSubmit}
@@ -300,7 +366,9 @@ export function Import({
               </p>
             </section>
           </>
-        ) : (
+        )}
+
+        {mode === "ai" && (
           <>
             {!activeApiKey && (
               <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
@@ -426,6 +494,118 @@ export function Import({
                 )}
               </button>
             </form>
+          </>
+        )}
+
+        {mode === "social" && (
+          <>
+            {(!extractorUrl || !activeApiKey) && (
+              <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                <div className="flex items-start gap-2.5 text-sm text-amber-950">
+                  <Clapperboard className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                  <p>
+                    {!extractorUrl && !activeApiKey
+                      ? `Configura la URL del microservicio extractor y tu API Key de ${providerLabel} en Ajustes.`
+                      : !extractorUrl
+                        ? "Configura la URL de tu microservicio extractor (services/social-extractor) en Ajustes."
+                        : `Configura tu API Key de ${providerLabel} en Ajustes para estructurar la receta.`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white active:scale-[0.98]"
+                >
+                  <KeyRound className="h-4 w-4" />
+                  <span>Ir a Ajustes</span>
+                </button>
+              </div>
+            )}
+
+            <form
+              onSubmit={handleSocialSubmit}
+              className="space-y-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs"
+            >
+              <div>
+                <label
+                  htmlFor="social-video-url"
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500"
+                >
+                  Enlace de Instagram Reel, TikTok o YouTube Short
+                </label>
+                <div className="relative">
+                  <Clapperboard className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                  <input
+                    id="social-video-url"
+                    type="url"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    value={socialUrl}
+                    disabled={loading}
+                    onChange={(e) => setSocialUrl(e.target.value)}
+                    placeholder="https://www.instagram.com/reel/..."
+                    className="h-12 w-full rounded-xl border border-stone-200 bg-stone-50 pl-10 pr-10 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 disabled:opacity-60"
+                  />
+                  {socialUrl && !loading && (
+                    <button
+                      type="button"
+                      aria-label="Limpiar enlace"
+                      onClick={() => {
+                        setSocialUrl("");
+                        setError(null);
+                      }}
+                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-200/70 hover:text-stone-700"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {error && (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || !extractorUrl || !activeApiKey}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white shadow-xs transition active:scale-[0.98] disabled:opacity-60"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Extrayendo vídeo y receta...</span>
+                  </>
+                ) : (
+                  <>
+                    <Clapperboard className="h-4 w-4" />
+                    <span>Importar desde vídeo con {providerLabel}</span>
+                  </>
+                )}
+              </button>
+            </form>
+
+            <section className="rounded-2xl border border-stone-200 bg-white p-4">
+              <h2 className="text-sm font-semibold text-stone-900">
+                Pipeline opcional de vídeo
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
+                El microservicio opcional en{" "}
+                <code className="rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-800">
+                  services/social-extractor
+                </code>{" "}
+                extrae subtítulos, transcripción o pista de audio mediante{" "}
+                <span className="font-medium text-stone-800">yt-dlp</span> y
+                Vittlo la convierte en receta usando tu API Key de{" "}
+                <span className="font-medium text-stone-800">
+                  {providerLabel}
+                </span>
+                .
+              </p>
+            </section>
           </>
         )}
 

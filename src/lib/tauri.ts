@@ -10,6 +10,7 @@ import type {
   RecipeSummary,
   ShoppingItem,
   ShoppingItemInput,
+  SocialImportPayload,
 } from "./types";
 
 export function getRecipes(
@@ -44,6 +45,12 @@ export function importRecipeWithAi(
   payload: AiImportPayload,
 ): Promise<RecipeDraft> {
   return invoke<RecipeDraft>("import_recipe_with_ai", { payload });
+}
+
+export function importRecipeFromSocial(
+  payload: SocialImportPayload,
+): Promise<RecipeDraft> {
+  return invoke<RecipeDraft>("import_recipe_from_social", { payload });
 }
 
 export function exportDatabaseJson(): Promise<string> {

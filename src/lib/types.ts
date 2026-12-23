@@ -69,6 +69,14 @@ export interface AiImportPayload {
   provider: AiProvider;
 }
 
+export interface SocialImportPayload {
+  url: string;
+  extractor_url: string;
+  extractor_token?: string | null;
+  api_key: string;
+  provider: AiProvider;
+}
+
 export interface MergeStats {
   recipes_inserted: number;
   recipes_updated: number;

@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::db::Database;
 use crate::models::{
     AiImportPayload, MealPlanEntry, MealPlanInput, MergeStats, Recipe, RecipeDraft, RecipeInput,
-    RecipeSummary, ShoppingItem, ShoppingItemInput,
+    RecipeSummary, ShoppingItem, ShoppingItemInput, SocialImportPayload,
 };
 
 #[tauri::command]
@@ -49,6 +49,11 @@ async fn scrape_recipe_url(url: String) -> Result<RecipeDraft, String> {
 #[tauri::command]
 async fn import_recipe_with_ai(payload: AiImportPayload) -> Result<RecipeDraft, String> {
     ai::importer::import_recipe_with_ai(payload).await
+}
+
+#[tauri::command]
+async fn import_recipe_from_social(payload: SocialImportPayload) -> Result<RecipeDraft, String> {
+    ai::social::import_recipe_from_social(payload).await
 }
 
 #[tauri::command]
@@ -176,6 +181,7 @@ pub fn run() {
             delete_recipe,
             scrape_recipe_url,
             import_recipe_with_ai,
+            import_recipe_from_social,
             export_database_json,
             import_database_json,
             save_recipe_image,

@@ -13,9 +13,10 @@ Nombre temporal: `Vittlo`.
 - **HTTP en Rust:** `reqwest` (con `rustls-tls` para compatibilidad móvil).
 
 ## 3. Reglas Anti-Desvío (OBLIGATORIAS)
-1. **Cero servidor propio:** Todo funciona offline en el dispositivo. Las únicas llamadas externas permitidas son:
+1. **Local-first / cero servidor obligatorio:** Todo el núcleo funciona offline en el dispositivo. Las únicas llamadas externas permitidas son:
    - Scraping directo de URLs (JSON-LD) desde Rust.
    - Llamadas a API de IA (Gemini / OpenAI) usando la API Key del usuario (BYOK - Bring Your Own Key).
+   - Llamadas opcionales a servicios configurados por el usuario en `settings.json` (microservicio opcional de extracción de vídeo social en Fase 3.2).
 2. **Un solo paso a la vez:** Implementa únicamente la tarea activa de `ROADMAP.md`. No adelantes features de fases futuras.
 3. **Respeto estricto al esquema:** No inventes columnas ni cambies tipos sin actualizar `SCHEMA.md`.
 4. **Identificadores y borrado:**
