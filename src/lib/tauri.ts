@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AiImportPayload,
+  MergeStats,
   Recipe,
   RecipeDraft,
   RecipeInput,
@@ -39,4 +40,12 @@ export function importRecipeWithAi(
   payload: AiImportPayload,
 ): Promise<RecipeDraft> {
   return invoke<RecipeDraft>("import_recipe_with_ai", { payload });
+}
+
+export function exportDatabaseJson(): Promise<string> {
+  return invoke<string>("export_database_json");
+}
+
+export function importDatabaseJson(jsonContent: string): Promise<MergeStats> {
+  return invoke<MergeStats>("import_database_json", { jsonContent });
 }

@@ -1,4 +1,5 @@
 pub mod recipes;
+pub mod sync;
 
 use std::fs;
 use std::path::Path;

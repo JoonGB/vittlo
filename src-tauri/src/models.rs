@@ -134,3 +134,23 @@ pub struct AiImportPayload {
     #[serde(default)]
     pub provider: AiProvider,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BackupPayload {
+    pub schema_version: u32,
+    pub exported_at: String,
+    #[serde(default)]
+    pub recipes: Vec<Recipe>,
+    #[serde(default)]
+    pub tags: Vec<Tag>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct MergeStats {
+    pub recipes_inserted: usize,
+    pub recipes_updated: usize,
+    pub recipes_skipped: usize,
+    pub tags_inserted: usize,
+    pub tags_updated: usize,
+    pub tags_skipped: usize,
+}

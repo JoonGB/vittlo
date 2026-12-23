@@ -1,13 +1,24 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import {
   Check,
+  Copy,
+  Database,
+  Download,
   Eye,
   EyeOff,
   KeyRound,
+  Loader2,
   Save,
   Settings as SettingsIcon,
   ShieldCheck,
   Trash2,
+  Upload,
 } from "lucide-react";
 import {
   DEFAULT_SETTINGS,
@@ -15,15 +26,29 @@ import {
   saveSettings,
   type AppSettings,
 } from "../lib/settings";
-import type { AiProvider } from "../lib/types";
+import { exportDatabaseJson, importDatabaseJson } from "../lib/tauri";
+import type { AiProvider, MergeStats } from "../lib/types";
 
-export function Settings() {
+interface SettingsProps {
+  onDatabaseImported: () => void;
+}
+
+const BACKUP_FILENAME = "recetario_backup.json";
+
+export function Settings({ onDatabaseImported }: SettingsProps) {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [mergeStats, setMergeStats] = useState<MergeStats | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,6 +127,95 @@ export function Settings() {
     }
   }
 
+  async function handleExportDownload() {
+    setExporting(true);
+    setSyncError(null);
+    setSyncMessage(null);
+    try {
+      const json = await exportDatabaseJson();
+      const blob = new Blob([json], { type: "application/json" });
+      const file = new File([blob], BACKUP_FILENAME, {
+        type: "application/json",
+      });
+
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] })
+      ) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: "Copia de seguridad de Vittlo",
+          });
+          setSyncMessage("Copia de seguridad compartida.");
+          return;
+        } catch (shareErr) {
+          if (
+            shareErr instanceof DOMException &&
+            shareErr.name === "AbortError"
+          ) {
+            return;
+          }
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = BACKUP_FILENAME;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setSyncMessage(`Archivo ${BACKUP_FILENAME} exportado.`);
+    } catch (err) {
+      setSyncError(`Error al exportar: ${String(err)}`);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleCopyJson() {
+    setExporting(true);
+    setSyncError(null);
+    setSyncMessage(null);
+    try {
+      const json = await exportDatabaseJson();
+      await navigator.clipboard.writeText(json);
+      setSyncMessage("JSON de copia de seguridad copiado al portapapeles.");
+    } catch (err) {
+      setSyncError(`No se pudo copiar el JSON: ${String(err)}`);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleImportFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImporting(true);
+    setSyncError(null);
+    setSyncMessage(null);
+    setMergeStats(null);
+    try {
+      const text = await file.text();
+      const stats = await importDatabaseJson(text);
+      setMergeStats(stats);
+      setSyncMessage("Copia importada y combinada correctamente.");
+      onDatabaseImported();
+    } catch (err) {
+      setSyncError(String(err));
+    } finally {
+      setImporting(false);
+      if (importInputRef.current) {
+        importInputRef.current.value = "";
+      }
+    }
+  }
+
   return (
     <div className="min-h-dvh pb-28">
       <header className="safe-top sticky top-0 z-20 border-b border-stone-200 bg-stone-50/95 backdrop-blur">
@@ -115,7 +229,7 @@ export function Settings() {
                 Ajustes
               </h1>
               <p className="text-xs text-stone-500">
-                Configuración de IA local (BYOK)
+                IA local (BYOK) y portabilidad PC ↔ Móvil
               </p>
             </div>
           </div>
@@ -183,9 +297,7 @@ export function Settings() {
                   value={activeKey}
                   onChange={(e) => setActiveKey(e.target.value)}
                   placeholder={
-                    settings.ai_provider === "openai"
-                      ? "sk-..."
-                      : "AIza..."
+                    settings.ai_provider === "openai" ? "sk-..." : "AIza..."
                   }
                   className="h-12 w-full rounded-xl border border-stone-200 bg-stone-50 pl-10 pr-12 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                 />
@@ -242,6 +354,106 @@ export function Settings() {
           </form>
         )}
 
+        <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
+          <div className="flex items-center gap-2">
+            <Database className="h-4 w-4 text-amber-600" />
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-500">
+              Portabilidad y copias (JSON)
+            </h2>
+          </div>
+
+          <p className="text-sm leading-relaxed text-stone-600">
+            Exporta tu recetario a{" "}
+            <code className="rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-800">
+              {BACKUP_FILENAME}
+            </code>{" "}
+            o importa una copia desde otro dispositivo. Al importar se combinan
+            los cambios conservando siempre la versión más reciente por{" "}
+            <code className="rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-800">
+              updated_at
+            </code>
+            .
+          </p>
+
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".json,application/json"
+            disabled={importing}
+            onChange={handleImportFile}
+            className="hidden"
+          />
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={exporting || importing}
+              onClick={handleExportDownload}
+              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-stone-900 px-4 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
+            >
+              {exporting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              <span>Exportar JSON</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={exporting || importing}
+              onClick={handleCopyJson}
+              aria-label="Copiar JSON al portapapeles"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 active:scale-95 disabled:opacity-60"
+            >
+              <Copy className="h-4 w-4" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={importing || exporting}
+            onClick={() => importInputRef.current?.click()}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 transition active:scale-[0.98] disabled:opacity-60"
+          >
+            {importing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Importando y combinando...</span>
+              </>
+            ) : (
+              <>
+                <Upload className="h-4 w-4 text-amber-600" />
+                <span>Importar y combinar copia (.json)</span>
+              </>
+            )}
+          </button>
+
+          {syncError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {syncError}
+            </div>
+          )}
+
+          {syncMessage && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+              <div className="flex items-center gap-2 font-medium">
+                <Check className="h-4 w-4 shrink-0" />
+                <span>{syncMessage}</span>
+              </div>
+              {mergeStats && (
+                <p className="mt-1.5 text-xs text-emerald-900/90">
+                  Recetas: +{mergeStats.recipes_inserted} nuevas,{" "}
+                  {mergeStats.recipes_updated} actualizadas,{" "}
+                  {mergeStats.recipes_skipped} sin cambios · Etiquetas: +
+                  {mergeStats.tags_inserted} nuevas, {mergeStats.tags_updated}{" "}
+                  actualizadas.
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+
         <section className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-4">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
           <div className="text-sm leading-relaxed text-stone-600">
@@ -253,8 +465,8 @@ export function Settings() {
               <code className="rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-800">
                 settings.json
               </code>{" "}
-              del dispositivo y nunca se guarda ni exporta dentro de tu base de
-              datos de recetas.
+              del dispositivo y nunca se incluye en las copias de seguridad
+              exportadas.
             </p>
           </div>
         </section>

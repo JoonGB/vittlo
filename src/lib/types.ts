@@ -68,3 +68,12 @@ export interface AiImportPayload {
   api_key: string;
   provider: AiProvider;
 }
+
+export interface MergeStats {
+  recipes_inserted: number;
+  recipes_updated: number;
+  recipes_skipped: number;
+  tags_inserted: number;
+  tags_updated: number;
+  tags_skipped: number;
+}

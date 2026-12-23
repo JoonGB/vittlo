@@ -80,7 +80,9 @@ function App() {
 
       {route.view === "settings" && (
         <>
-          <Settings />
+          <Settings
+            onDatabaseImported={() => setRefreshKey((k) => k + 1)}
+          />
           <BottomNav
             active="settings"
             onSelectHome={() => goHome()}
