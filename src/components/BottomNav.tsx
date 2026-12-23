@@ -26,7 +26,7 @@ export function BottomNav({
   return (
     <nav
       aria-label="Navegación principal"
-      className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 backdrop-blur"
+      className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 backdrop-blur md:hidden"
     >
       <div className="mx-auto grid max-w-2xl grid-cols-5 gap-1 px-2 py-2">
         <button

@@ -195,9 +195,9 @@ export function ShoppingList() {
   }
 
   return (
-    <div className="min-h-dvh pb-28">
+    <div className="min-h-dvh pb-28 md:pb-10">
       <header className="safe-top sticky top-0 z-20 border-b border-stone-200 bg-stone-50/95 backdrop-blur">
-        <div className="mx-auto max-w-2xl px-4 pb-3 pt-3.5">
+        <div className="mx-auto max-w-5xl px-4 pb-3 pt-3.5 md:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
@@ -264,7 +264,7 @@ export function ShoppingList() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-5 px-4 pt-4">
+      <main className="mx-auto max-w-5xl space-y-5 px-4 pt-4 md:px-6 md:pt-6 lg:px-8">
         <form
           onSubmit={handleAdd}
           className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs"
@@ -349,7 +349,7 @@ export function ShoppingList() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {groupedItems.map((group) => {
               const groupPending = group.items.filter((i) => !i.checked).length;
               return (

@@ -244,9 +244,9 @@ export function MealPlanner({
   const pickerDayMeta = weekDays.find((d) => d.iso === pickerDate);
 
   return (
-    <div className="min-h-dvh pb-28">
+    <div className="min-h-dvh pb-28 md:pb-10">
       <header className="safe-top sticky top-0 z-20 border-b border-stone-200 bg-stone-50/95 backdrop-blur">
-        <div className="mx-auto max-w-2xl px-4 pb-3 pt-3.5">
+        <div className="mx-auto max-w-6xl px-4 pb-3 pt-3.5 md:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
@@ -323,7 +323,7 @@ export function MealPlanner({
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-3.5 px-4 pt-4">
+      <main className="mx-auto max-w-6xl space-y-3.5 px-4 pt-4 md:px-6 md:pt-6 lg:px-8">
         {error && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}
@@ -331,7 +331,7 @@ export function MealPlanner({
         )}
 
         {loading ? (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
@@ -340,7 +340,8 @@ export function MealPlanner({
             ))}
           </div>
         ) : (
-          weekDays.map((day) => {
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+          {weekDays.map((day) => {
             const isToday = day.iso === todayIso;
             const dayEntries = (entriesByDate.get(day.iso) ?? []).sort(
               (a, b) =>
@@ -431,7 +432,8 @@ export function MealPlanner({
                 )}
               </section>
             );
-          })
+          })}
+          </div>
         )}
       </main>
 

@@ -242,7 +242,7 @@ export function RecipeEditor({
   return (
     <div className="safe-bottom min-h-dvh pb-10">
       <header className="safe-top sticky top-0 z-20 border-b border-stone-200 bg-stone-50/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3 md:px-6 lg:px-8">
           <button
             type="button"
             onClick={onCancel}
@@ -275,7 +275,7 @@ export function RecipeEditor({
       <form
         id="recipe-editor-form"
         onSubmit={handleSubmit}
-        className="mx-auto max-w-2xl space-y-6 px-4 pt-5"
+        className="mx-auto max-w-4xl space-y-6 px-4 pt-5 md:px-6 md:pt-6 lg:px-8"
       >
         {isImportedDraft && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">

@@ -95,9 +95,9 @@ export function Home({
   const hasFilters = Boolean(debouncedQuery || selectedTag);
 
   return (
-    <div className="min-h-dvh pb-28">
+    <div className="min-h-dvh pb-28 md:pb-10">
       <header className="safe-top sticky top-0 z-20 border-b border-stone-200 bg-stone-50/95 backdrop-blur">
-        <div className="mx-auto max-w-2xl px-4 pb-3 pt-3">
+        <div className="mx-auto max-w-6xl px-4 pb-3 pt-3 md:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
@@ -118,7 +118,7 @@ export function Home({
               <button
                 type="button"
                 onClick={onCreateRecipe}
-                className="inline-flex h-11 items-center gap-1 rounded-xl bg-amber-600 px-3.5 text-sm font-semibold text-white shadow-xs active:scale-95"
+                className="inline-flex h-11 items-center gap-1 rounded-xl bg-amber-600 px-3.5 text-sm font-semibold text-white shadow-xs active:scale-95 md:hidden"
               >
                 <Plus className="h-4 w-4" />
                 <span>Nueva</span>
@@ -209,7 +209,7 @@ export function Home({
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pt-4">
+      <main className="mx-auto max-w-6xl px-4 pt-4 md:px-6 md:pt-6 lg:px-8">
         {error && (
           <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             Error al cargar recetas: {error}
@@ -264,8 +264,8 @@ export function Home({
           <div
             className={
               layout === "grid"
-                ? "grid grid-cols-2 gap-3"
-                : "flex flex-col gap-3"
+                ? "grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4"
+                : "grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4"
             }
           >
             {recipes.map((recipe) => (

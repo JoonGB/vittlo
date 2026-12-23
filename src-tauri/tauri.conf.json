@@ -12,9 +12,12 @@
   "app": {
     "windows": [
       {
-        "title": "tmp-app",
-        "width": 800,
-        "height": 600
+        "title": "Vittlo",
+        "width": 1120,
+        "height": 760,
+        "minWidth": 380,
+        "minHeight": 600,
+        "resizable": true
       }
     ],
     "security": {
@@ -30,6 +33,17 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "iOS": {
+      "minimumSystemVersion": "15.0"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    }
   }
 }
