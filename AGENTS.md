@@ -2,7 +2,7 @@
 
 ## 1. Contexto del Proyecto
 App de recetas **local-first, sin servidor, multiplataforma** (objetivo inicial: **Android**; escalable a iOS, macOS y Windows).
-Nombre temporal: `RecetarioApp`.
+Nombre temporal: `Vittlo`.
 
 ## 2. Stack Tecnológico (INMUTABLE)
 - **Framework:** Tauri 2.0 (Mobile + Desktop)

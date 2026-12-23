@@ -3,7 +3,7 @@
 Trabaja **una sola tarea marcada con `[ ]` por turno**. Al completarla, márcala como `[x]`.
 
 ## Fase 1: MVP Funcional (Android + Local)
-- [ ] **1.1 Setup Base:** Inicializar Tauri 2.0 + React + TS + Tailwind + configuración Android (`tauri android init`). Verificar que compila.
+- [x] **1.1 Setup Base:** Inicializar Tauri 2.0 + React + TS + Tailwind + configuración Android (`tauri android init`). Verificar que compila.
 - [ ] **1.2 Capa de Datos Rust:** Implementar `src-tauri/src/db/mod.rs` con SQLite (`rusqlite`), ejecutar DDL de `SCHEMA.md` al arrancar y crear structs en `models.rs`.
 - [ ] **1.3 CRUD Rust + IPC:** Implementar comandos `get_recipes`, `get_recipe_by_id`, `save_recipe`, `delete_recipe` y wrappers en `src/lib/tauri.ts`.
 - [ ] **1.4 UI Core (Mobile-First):**
