@@ -1,17 +1,76 @@
-import { ChefHat } from "lucide-react";
+import { useState } from "react";
+import { BottomNav } from "./components/BottomNav";
+import type { Recipe } from "./lib/types";
+import { Home } from "./pages/Home";
+import { RecipeDetail } from "./pages/RecipeDetail";
+import { RecipeEditor } from "./pages/RecipeEditor";
 import "./App.css";
 
+type Route =
+  | { view: "home" }
+  | { view: "detail"; recipeId: string }
+  | { view: "editor"; recipe: Recipe | null; returnToId?: string };
+
 function App() {
+  const [route, setRoute] = useState<Route>({ view: "home" });
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  function goHome(shouldRefresh = false) {
+    if (shouldRefresh) {
+      setRefreshKey((k) => k + 1);
+    }
+    setRoute({ view: "home" });
+  }
+
+  function openNewRecipe() {
+    setRoute({ view: "editor", recipe: null });
+  }
+
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-stone-50 px-6 text-center text-stone-900">
-      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
-        <ChefHat className="h-8 w-8" />
-      </div>
-      <h1 className="text-2xl font-semibold tracking-tight">Vittlo</h1>
-      <p className="mt-2 max-w-xs text-sm text-stone-600">
-        Base Tauri 2.0 + React + TypeScript + Tailwind CSS lista.
-      </p>
-    </main>
+    <div className="min-h-dvh bg-stone-50 text-stone-900">
+      {route.view === "home" && (
+        <>
+          <Home
+            refreshKey={refreshKey}
+            onSelectRecipe={(recipeId) => setRoute({ view: "detail", recipeId })}
+            onCreateRecipe={openNewRecipe}
+          />
+          <BottomNav
+            active="home"
+            onSelectHome={() => goHome()}
+            onSelectNewRecipe={openNewRecipe}
+          />
+        </>
+      )}
+
+      {route.view === "detail" && (
+        <RecipeDetail
+          recipeId={route.recipeId}
+          onBack={() => goHome()}
+          onEdit={(recipe) =>
+            setRoute({ view: "editor", recipe, returnToId: recipe.id })
+          }
+          onDeleted={() => goHome(true)}
+        />
+      )}
+
+      {route.view === "editor" && (
+        <RecipeEditor
+          initialRecipe={route.recipe}
+          onCancel={() => {
+            if (route.returnToId) {
+              setRoute({ view: "detail", recipeId: route.returnToId });
+            } else {
+              goHome();
+            }
+          }}
+          onSaved={(saved) => {
+            setRefreshKey((k) => k + 1);
+            setRoute({ view: "detail", recipeId: saved.id });
+          }}
+        />
+      )}
+    </div>
   );
 }
 
