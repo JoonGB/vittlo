@@ -4,14 +4,17 @@ import {
   Check,
   Clock,
   ExternalLink,
+  Flame,
   Minus,
   Pencil,
   Plus,
   RotateCcw,
+  Sun,
   Trash2,
   Users,
 } from "lucide-react";
 import { deleteRecipe, getRecipeById } from "../lib/tauri";
+import { useWakeLock } from "../lib/useWakeLock";
 import type { Recipe } from "../lib/types";
 
 interface RecipeDetailProps {
@@ -41,14 +44,21 @@ export function RecipeDetail({
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(
     () => new Set(),
   );
+  const [completedSteps, setCompletedSteps] = useState<Set<number>>(
+    () => new Set(),
+  );
+  const [cookingMode, setCookingMode] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const wakeLockStatus = useWakeLock(cookingMode);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
     setCheckedIngredients(new Set());
+    setCompletedSteps(new Set());
     setConfirmDelete(false);
 
     getRecipeById(recipeId)
@@ -76,6 +86,18 @@ export function RecipeDetail({
 
   function toggleIngredient(index: number) {
     setCheckedIngredients((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) {
+        next.delete(index);
+      } else {
+        next.add(index);
+      }
+      return next;
+    });
+  }
+
+  function toggleStep(index: number) {
+    setCompletedSteps((prev) => {
       const next = new Set(prev);
       if (next.has(index)) {
         next.delete(index);
@@ -118,8 +140,18 @@ export function RecipeDetail({
   const isScaled = Math.abs(currentServings - baseServings) > 0.001;
 
   return (
-    <div className="safe-bottom min-h-dvh pb-10">
-      <header className="safe-top sticky top-0 z-20 border-b border-stone-200 bg-stone-50/95 backdrop-blur">
+    <div
+      className={`safe-bottom min-h-dvh pb-12 transition-colors ${
+        cookingMode ? "bg-amber-50/40" : "bg-stone-50"
+      }`}
+    >
+      <header
+        className={`safe-top sticky top-0 z-20 border-b backdrop-blur ${
+          cookingMode
+            ? "border-amber-200 bg-amber-50/95"
+            : "border-stone-200 bg-stone-50/95"
+        }`}
+      >
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
           <button
             type="button"
@@ -134,24 +166,65 @@ export function RecipeDetail({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => onEdit(recipe)}
-                aria-label="Editar receta"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 text-sm font-medium text-stone-800 active:scale-95"
+                aria-pressed={cookingMode}
+                onClick={() => setCookingMode((prev) => !prev)}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition active:scale-95 ${
+                  cookingMode
+                    ? "bg-amber-600 text-white shadow-xs"
+                    : "border border-amber-300 bg-amber-50 text-amber-800"
+                }`}
               >
-                <Pencil className="h-4 w-4" />
-                <span>Editar</span>
+                <Flame className="h-4 w-4" />
+                <span>{cookingMode ? "Salir cocina" : "Modo cocina"}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                aria-label="Eliminar receta"
-                className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 active:scale-95"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+
+              {!cookingMode && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onEdit(recipe)}
+                    aria-label="Editar receta"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-800 active:scale-95"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    aria-label="Eliminar receta"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 active:scale-95"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
+
+        {cookingMode && (
+          <div className="border-t border-amber-200/80 bg-amber-100/70">
+            <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2 text-xs font-medium text-amber-950">
+              <span className="inline-flex items-center gap-1.5">
+                <Sun className="h-4 w-4 text-amber-700" />
+                {wakeLockStatus === "active"
+                  ? "Modo cocina activo · Pantalla encendida"
+                  : wakeLockStatus === "unsupported"
+                    ? "Modo cocina activo · Texto grande (Wake Lock no disponible)"
+                    : "Modo cocina activo · Texto grande"}
+              </span>
+              {completedSteps.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCompletedSteps(new Set())}
+                  className="underline decoration-amber-700/60"
+                >
+                  Reiniciar pasos
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       <main className="mx-auto max-w-2xl px-4 pt-5">
@@ -170,18 +243,30 @@ export function RecipeDetail({
         ) : !recipe ? (
           <p className="text-sm text-stone-600">No se encontró la receta.</p>
         ) : (
-          <div className="space-y-6">
+          <div className={cookingMode ? "space-y-7" : "space-y-6"}>
             <section>
-              <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+              <h1
+                className={`font-bold tracking-tight text-stone-950 ${
+                  cookingMode ? "text-3xl leading-tight" : "text-2xl"
+                }`}
+              >
                 {recipe.title}
               </h1>
               {recipe.description && (
-                <p className="mt-2 text-sm leading-relaxed text-stone-600">
+                <p
+                  className={`mt-2 leading-relaxed text-stone-600 ${
+                    cookingMode ? "text-base" : "text-sm"
+                  }`}
+                >
                   {recipe.description}
                 </p>
               )}
 
-              <div className="mt-3 flex flex-wrap gap-2 text-xs text-stone-600">
+              <div
+                className={`mt-3 flex flex-wrap gap-2 text-stone-600 ${
+                  cookingMode ? "text-sm" : "text-xs"
+                }`}
+              >
                 {recipe.prep_time_min != null && recipe.prep_time_min > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 ring-1 ring-stone-200">
                     <Clock className="h-3.5 w-3.5 text-amber-600" />
@@ -194,7 +279,7 @@ export function RecipeDetail({
                     Cocción: {recipe.cook_time_min} min
                   </span>
                 )}
-                {recipe.source_url && (
+                {!cookingMode && recipe.source_url && (
                   <a
                     href={recipe.source_url}
                     target="_blank"
@@ -207,7 +292,7 @@ export function RecipeDetail({
                 )}
               </div>
 
-              {recipe.tags.length > 0 && (
+              {!cookingMode && recipe.tags.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {recipe.tags.map((tag) => (
                     <span
@@ -224,8 +309,18 @@ export function RecipeDetail({
             <section className="rounded-2xl border border-stone-200 bg-white p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-amber-600" />
-                  <span className="text-sm font-semibold text-stone-900">
+                  <Users
+                    className={
+                      cookingMode
+                        ? "h-5 w-5 text-amber-600"
+                        : "h-4 w-4 text-amber-600"
+                    }
+                  />
+                  <span
+                    className={`font-semibold text-stone-900 ${
+                      cookingMode ? "text-base" : "text-sm"
+                    }`}
+                  >
                     Raciones
                   </span>
                   {isScaled && (
@@ -240,18 +335,26 @@ export function RecipeDetail({
                     type="button"
                     aria-label="Reducir raciones"
                     onClick={() => adjustServings(-1)}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-800 active:scale-95"
+                    className={`flex items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-800 active:scale-95 ${
+                      cookingMode ? "h-12 w-12" : "h-11 w-11"
+                    }`}
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <span className="min-w-10 text-center text-base font-bold text-stone-900">
+                  <span
+                    className={`min-w-10 text-center font-bold text-stone-900 ${
+                      cookingMode ? "text-xl" : "text-base"
+                    }`}
+                  >
                     {formatQuantity(currentServings)}
                   </span>
                   <button
                     type="button"
                     aria-label="Aumentar raciones"
                     onClick={() => adjustServings(1)}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-800 active:scale-95"
+                    className={`flex items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-800 active:scale-95 ${
+                      cookingMode ? "h-12 w-12" : "h-11 w-11"
+                    }`}
                   >
                     <Plus className="h-4 w-4" />
                   </button>
@@ -266,7 +369,11 @@ export function RecipeDetail({
                       key={factor}
                       type="button"
                       onClick={() => applyMultiplier(factor)}
-                      className={`min-h-9 rounded-lg px-3 text-xs font-semibold transition active:scale-95 ${
+                      className={`rounded-lg font-semibold transition active:scale-95 ${
+                        cookingMode
+                          ? "min-h-11 px-4 text-sm"
+                          : "min-h-9 px-3 text-xs"
+                      } ${
                         active
                           ? "bg-amber-600 text-white"
                           : "bg-stone-100 text-stone-700"
@@ -280,7 +387,9 @@ export function RecipeDetail({
                   <button
                     type="button"
                     onClick={() => setCurrentServings(baseServings)}
-                    className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-stone-600 hover:bg-stone-100"
+                    className={`ml-auto inline-flex items-center gap-1 rounded-lg px-2.5 font-medium text-stone-600 hover:bg-stone-100 ${
+                      cookingMode ? "min-h-11 text-sm" : "min-h-9 text-xs"
+                    }`}
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Restablecer
@@ -291,14 +400,20 @@ export function RecipeDetail({
 
             <section>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-stone-900">
+                <h2
+                  className={`font-semibold text-stone-950 ${
+                    cookingMode ? "text-2xl" : "text-lg"
+                  }`}
+                >
                   Ingredientes
                 </h2>
                 {checkedIngredients.size > 0 && (
                   <button
                     type="button"
                     onClick={() => setCheckedIngredients(new Set())}
-                    className="text-xs font-medium text-amber-700"
+                    className={`font-medium text-amber-700 ${
+                      cookingMode ? "text-sm" : "text-xs"
+                    }`}
                   >
                     Desmarcar ({checkedIngredients.size})
                   </button>
@@ -323,24 +438,40 @@ export function RecipeDetail({
                         <button
                           type="button"
                           onClick={() => toggleIngredient(idx)}
-                          className="flex min-h-13 w-full items-center gap-3 px-4 py-3 text-left transition active:bg-stone-50"
+                          className={`flex w-full items-center text-left transition active:bg-stone-50 ${
+                            cookingMode
+                              ? "min-h-16 gap-4 px-4 py-4"
+                              : "min-h-13 gap-3 px-4 py-3"
+                          }`}
                         >
                           <span
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition ${
+                            className={`flex shrink-0 items-center justify-center rounded-lg border transition ${
+                              cookingMode ? "h-8 w-8" : "h-6 w-6"
+                            } ${
                               checked
                                 ? "border-amber-600 bg-amber-600 text-white"
                                 : "border-stone-300 bg-white"
                             }`}
                           >
-                            {checked && <Check className="h-4 w-4" />}
+                            {checked && (
+                              <Check
+                                className={
+                                  cookingMode ? "h-5 w-5" : "h-4 w-4"
+                                }
+                              />
+                            )}
                           </span>
 
                           <div className="min-w-0 flex-1">
                             <p
-                              className={`text-sm ${
+                              className={`${
+                                cookingMode
+                                  ? "text-lg leading-snug"
+                                  : "text-sm"
+                              } ${
                                 checked
                                   ? "text-stone-400 line-through"
-                                  : "text-stone-900"
+                                  : "text-stone-950"
                               }`}
                             >
                               {scaledQty && (
@@ -357,7 +488,11 @@ export function RecipeDetail({
                               <span>{item.name}</span>
                             </p>
                             {item.note && (
-                              <p className="mt-0.5 text-xs text-stone-500">
+                              <p
+                                className={`mt-0.5 text-stone-500 ${
+                                  cookingMode ? "text-sm" : "text-xs"
+                                }`}
+                              >
                                 {item.note}
                               </p>
                             )}
@@ -371,38 +506,102 @@ export function RecipeDetail({
             </section>
 
             <section>
-              <h2 className="mb-3 text-lg font-semibold text-stone-900">
-                Preparación
-              </h2>
+              <div className="mb-3 flex items-center justify-between">
+                <h2
+                  className={`font-semibold text-stone-950 ${
+                    cookingMode ? "text-2xl" : "text-lg"
+                  }`}
+                >
+                  Preparación
+                </h2>
+                {cookingMode && recipe.steps.length > 0 && (
+                  <span className="text-xs font-medium text-stone-500">
+                    Toca un paso para marcarlo
+                  </span>
+                )}
+              </div>
+
               {recipe.steps.length === 0 ? (
                 <p className="rounded-2xl border border-stone-200 bg-white p-4 text-sm text-stone-500">
                   Sin pasos registrados.
                 </p>
               ) : (
-                <ol className="space-y-3">
+                <ol className={cookingMode ? "space-y-4" : "space-y-3"}>
                   {[...recipe.steps]
                     .sort((a, b) => a.order - b.order)
-                    .map((step, idx) => (
-                      <li
-                        key={`${step.order}-${idx}`}
-                        className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-4"
-                      >
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">
-                          {idx + 1}
-                        </span>
-                        <p className="text-sm leading-relaxed text-stone-800">
-                          {step.instruction}
-                        </p>
-                      </li>
-                    ))}
+                    .map((step, idx) => {
+                      const done = cookingMode && completedSteps.has(idx);
+                      if (cookingMode) {
+                        return (
+                          <li key={`${step.order}-${idx}`}>
+                            <button
+                              type="button"
+                              onClick={() => toggleStep(idx)}
+                              className={`flex w-full gap-4 rounded-2xl border p-5 text-left transition active:scale-[0.99] ${
+                                done
+                                  ? "border-stone-200 bg-stone-100/80 opacity-65"
+                                  : "border-amber-200/80 bg-white shadow-xs"
+                              }`}
+                            >
+                              <span
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base font-bold ${
+                                  done
+                                    ? "bg-emerald-600 text-white"
+                                    : "bg-amber-100 text-amber-900"
+                                }`}
+                              >
+                                {done ? (
+                                  <Check className="h-5 w-5" />
+                                ) : (
+                                  idx + 1
+                                )}
+                              </span>
+                              <p
+                                className={`text-xl leading-relaxed ${
+                                  done
+                                    ? "text-stone-500 line-through"
+                                    : "text-stone-950"
+                                }`}
+                              >
+                                {step.instruction}
+                              </p>
+                            </button>
+                          </li>
+                        );
+                      }
+
+                      return (
+                        <li
+                          key={`${step.order}-${idx}`}
+                          className="flex gap-3 rounded-2xl border border-stone-200 bg-white p-4"
+                        >
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">
+                            {idx + 1}
+                          </span>
+                          <p className="text-sm leading-relaxed text-stone-800">
+                            {step.instruction}
+                          </p>
+                        </li>
+                      );
+                    })}
                 </ol>
               )}
             </section>
 
             {recipe.notes && (
               <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-                <h2 className="text-sm font-semibold text-amber-900">Notas</h2>
-                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-amber-950/90">
+                <h2
+                  className={`font-semibold text-amber-900 ${
+                    cookingMode ? "text-lg" : "text-sm"
+                  }`}
+                >
+                  Notas
+                </h2>
+                <p
+                  className={`mt-1 whitespace-pre-wrap leading-relaxed text-amber-950/90 ${
+                    cookingMode ? "text-base" : "text-sm"
+                  }`}
+                >
                   {recipe.notes}
                 </p>
               </section>
