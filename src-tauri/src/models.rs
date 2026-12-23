@@ -133,6 +133,8 @@ pub struct AiImportPayload {
     pub api_key: String,
     #[serde(default)]
     pub provider: AiProvider,
+    #[serde(default)]
+    pub model: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -143,6 +145,8 @@ pub struct SocialImportPayload {
     pub api_key: String,
     #[serde(default)]
     pub provider: AiProvider,
+    #[serde(default)]
+    pub model: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

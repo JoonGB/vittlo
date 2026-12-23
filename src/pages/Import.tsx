@@ -21,6 +21,7 @@ import {
 import {
   DEFAULT_SETTINGS,
   getActiveApiKey,
+  getActiveModel,
   loadSettings,
   type AppSettings,
 } from "../lib/settings";
@@ -167,6 +168,7 @@ export function Import({
         mime_type: attachment?.mimeType ?? null,
         api_key: activeApiKey,
         provider: settings.ai_provider,
+        model: getActiveModel(settings),
       });
       onImported(draft);
     } catch (err) {
@@ -205,6 +207,7 @@ export function Import({
         extractor_token: settings.social_extractor_token.trim() || null,
         api_key: activeApiKey,
         provider: settings.ai_provider,
+        model: getActiveModel(settings),
       });
       onImported(draft);
     } catch (err) {

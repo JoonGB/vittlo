@@ -26,6 +26,8 @@ import {
   Upload,
 } from "lucide-react";
 import {
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_OPENAI_MODEL,
   DEFAULT_SETTINGS,
   loadSettings,
   recordLastCloudSync,
@@ -156,6 +158,11 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
       ? settings.openai_api_key
       : settings.gemini_api_key;
 
+  const activeModel =
+    settings.ai_provider === "openai"
+      ? settings.openai_model
+      : settings.gemini_model;
+
   function setProvider(provider: AiProvider) {
     setSettings((prev) => ({ ...prev, ai_provider: provider }));
     setSavedFeedback(false);
@@ -166,6 +173,15 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
       prev.ai_provider === "openai"
         ? { ...prev, openai_api_key: value }
         : { ...prev, gemini_api_key: value },
+    );
+    setSavedFeedback(false);
+  }
+
+  function setActiveModel(value: string) {
+    setSettings((prev) =>
+      prev.ai_provider === "openai"
+        ? { ...prev, openai_model: value }
+        : { ...prev, gemini_model: value },
     );
     setSavedFeedback(false);
   }
@@ -445,6 +461,31 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
                   )}
                 </button>
               </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="ai-model"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500"
+              >
+                Modelo de{" "}
+                {settings.ai_provider === "openai" ? "OpenAI" : "Gemini"}
+              </label>
+              <input
+                id="ai-model"
+                type="text"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={activeModel}
+                onChange={(e) => setActiveModel(e.target.value)}
+                placeholder={
+                  settings.ai_provider === "openai"
+                    ? DEFAULT_OPENAI_MODEL
+                    : DEFAULT_GEMINI_MODEL
+                }
+                className="h-11 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              />
             </div>
 
             <div className="border-t border-stone-100 pt-4">

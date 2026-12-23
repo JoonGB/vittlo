@@ -67,6 +67,7 @@ export interface AiImportPayload {
   mime_type?: string | null;
   api_key: string;
   provider: AiProvider;
+  model?: string | null;
 }
 
 export interface SocialImportPayload {
@@ -75,6 +76,7 @@ export interface SocialImportPayload {
   extractor_token?: string | null;
   api_key: string;
   provider: AiProvider;
+  model?: string | null;
 }
 
 export interface MergeStats {

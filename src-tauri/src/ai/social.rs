@@ -128,6 +128,7 @@ pub async fn import_recipe_from_social(
         mime_type: media_mime,
         api_key: payload.api_key,
         provider: payload.provider,
+        model: payload.model,
     })
     .await?;
 

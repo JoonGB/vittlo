@@ -3,10 +3,15 @@ import type { AiProvider } from "./types";
 
 const SETTINGS_FILE = "settings.json";
 
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
+
 export interface AppSettings {
   ai_provider: AiProvider;
   gemini_api_key: string;
   openai_api_key: string;
+  gemini_model: string;
+  openai_model: string;
   social_extractor_url: string;
   social_extractor_token: string;
   turso_url: string;
@@ -19,6 +24,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ai_provider: "gemini",
   gemini_api_key: "",
   openai_api_key: "",
+  gemini_model: DEFAULT_GEMINI_MODEL,
+  openai_model: DEFAULT_OPENAI_MODEL,
   social_extractor_url: "",
   social_extractor_token: "",
   turso_url: "",
@@ -39,6 +46,8 @@ export async function loadSettings(): Promise<AppSettings> {
   const providerRaw = await store.get<string>("ai_provider");
   const geminiKey = await store.get<string>("gemini_api_key");
   const openaiKey = await store.get<string>("openai_api_key");
+  const geminiModel = await store.get<string>("gemini_model");
+  const openaiModel = await store.get<string>("openai_model");
   const socialUrl = await store.get<string>("social_extractor_url");
   const socialToken = await store.get<string>("social_extractor_token");
   const tursoUrl = await store.get<string>("turso_url");
@@ -53,6 +62,14 @@ export async function loadSettings(): Promise<AppSettings> {
     ai_provider,
     gemini_api_key: typeof geminiKey === "string" ? geminiKey : "",
     openai_api_key: typeof openaiKey === "string" ? openaiKey : "",
+    gemini_model:
+      typeof geminiModel === "string" && geminiModel.trim()
+        ? geminiModel.trim()
+        : DEFAULT_GEMINI_MODEL,
+    openai_model:
+      typeof openaiModel === "string" && openaiModel.trim()
+        ? openaiModel.trim()
+        : DEFAULT_OPENAI_MODEL,
     social_extractor_url: typeof socialUrl === "string" ? socialUrl : "",
     social_extractor_token: typeof socialToken === "string" ? socialToken : "",
     turso_url: typeof tursoUrl === "string" ? tursoUrl : "",
@@ -67,6 +84,14 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
   await store.set("ai_provider", settings.ai_provider);
   await store.set("gemini_api_key", settings.gemini_api_key.trim());
   await store.set("openai_api_key", settings.openai_api_key.trim());
+  await store.set(
+    "gemini_model",
+    settings.gemini_model.trim() || DEFAULT_GEMINI_MODEL,
+  );
+  await store.set(
+    "openai_model",
+    settings.openai_model.trim() || DEFAULT_OPENAI_MODEL,
+  );
   await store.set("social_extractor_url", settings.social_extractor_url.trim());
   await store.set(
     "social_extractor_token",
@@ -89,4 +114,10 @@ export function getActiveApiKey(settings: AppSettings): string {
   return settings.ai_provider === "openai"
     ? settings.openai_api_key.trim()
     : settings.gemini_api_key.trim();
+}
+
+export function getActiveModel(settings: AppSettings): string {
+  return settings.ai_provider === "openai"
+    ? settings.openai_model.trim() || DEFAULT_OPENAI_MODEL
+    : settings.gemini_model.trim() || DEFAULT_GEMINI_MODEL;
 }

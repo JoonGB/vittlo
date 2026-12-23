@@ -4,10 +4,10 @@ use serde_json::{json, Value};
 
 use crate::models::{AiImportPayload, AiProvider, RecipeDraft, Step};
 
-const GEMINI_ENDPOINT: &str =
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+const GEMINI_API_BASE: &str = "https://generativelanguage.googleapis.com/v1beta/models";
+const DEFAULT_GEMINI_MODEL: &str = "gemini-3.5-flash-lite";
 const OPENAI_ENDPOINT: &str = "https://api.openai.com/v1/chat/completions";
-const OPENAI_MODEL: &str = "gpt-4o-mini";
+const DEFAULT_OPENAI_MODEL: &str = "gpt-4o-mini";
 
 const SYSTEM_PROMPT: &str = r#"Eres un extractor estructurado de recetas de cocina.
 Devuelve ÚNICAMENTE un objeto JSON válido (sin markdown, sin explicaciones, sin texto adicional) con esta estructura exacta:
@@ -82,9 +82,21 @@ pub async fn import_recipe_with_ai(payload: AiImportPayload) -> Result<RecipeDra
         .build()
         .map_err(|e| format!("No se pudo crear el cliente HTTP: {e}"))?;
 
+    let custom_model = payload
+        .model
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+
     let raw_json = match payload.provider {
-        AiProvider::Gemini => call_gemini(&client, api_key, text, image_b64, mime_type).await?,
-        AiProvider::Openai => call_openai(&client, api_key, text, image_b64, mime_type).await?,
+        AiProvider::Gemini => {
+            let model = custom_model.unwrap_or(DEFAULT_GEMINI_MODEL);
+            call_gemini(&client, api_key, model, text, image_b64, mime_type).await?
+        }
+        AiProvider::Openai => {
+            let model = custom_model.unwrap_or(DEFAULT_OPENAI_MODEL);
+            call_openai(&client, api_key, model, text, image_b64, mime_type).await?
+        }
     };
 
     parse_recipe_draft(&raw_json)
@@ -93,6 +105,7 @@ pub async fn import_recipe_with_ai(payload: AiImportPayload) -> Result<RecipeDra
 async fn call_gemini(
     client: &reqwest::Client,
     api_key: &str,
+    model: &str,
     text: Option<&str>,
     image_b64: Option<&str>,
     mime_type: &str,
@@ -129,8 +142,11 @@ async fn call_gemini(
         }
     });
 
+    let model_id = model.trim().strip_prefix("models/").unwrap_or(model.trim());
+    let endpoint = format!("{GEMINI_API_BASE}/{model_id}:generateContent");
+
     let response = client
-        .post(GEMINI_ENDPOINT)
+        .post(&endpoint)
         .header("x-goog-api-key", api_key)
         .json(&body)
         .send()
@@ -172,6 +188,7 @@ async fn call_gemini(
 async fn call_openai(
     client: &reqwest::Client,
     api_key: &str,
+    model: &str,
     text: Option<&str>,
     image_b64: Option<&str>,
     mime_type: &str,
@@ -200,7 +217,7 @@ async fn call_openai(
     }
 
     let body = json!({
-        "model": OPENAI_MODEL,
+        "model": model,
         "temperature": 0.1,
         "response_format": { "type": "json_object" },
         "messages": [
