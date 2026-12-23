@@ -1,14 +1,17 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  Camera,
+  Loader2,
   Plus,
   Save,
   Trash2,
   X,
 } from "lucide-react";
-import { saveRecipe } from "../lib/tauri";
+import { saveRecipe, saveRecipeImage } from "../lib/tauri";
+import { useRecipeImage } from "../lib/useRecipeImage";
 import type {
   Ingredient,
   Recipe,
@@ -69,6 +72,12 @@ export function RecipeEditor({
     source?.cook_time_min != null ? String(source.cook_time_min) : "",
   );
   const [sourceUrl, setSourceUrl] = useState(source?.source_url ?? "");
+  const [imagePath, setImagePath] = useState<string | null>(
+    source?.image_path ?? null,
+  );
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const imageSrc = useRecipeImage(imagePath);
   const [notes, setNotes] = useState(source?.notes ?? "");
   const [tags, setTags] = useState<string[]>(source?.tags ?? []);
   const [tagInput, setTagInput] = useState("");
@@ -104,6 +113,34 @@ export function RecipeEditor({
 
   function removeTag(tagToRemove: string) {
     setTags((prev) => prev.filter((t) => t !== tagToRemove));
+  }
+
+  async function handleImageSelected(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    setError(null);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () =>
+          typeof reader.result === "string"
+            ? resolve(reader.result)
+            : reject(new Error("No se pudo leer la imagen."));
+        reader.onerror = () => reject(new Error("Error al leer la imagen."));
+        reader.readAsDataURL(file);
+      });
+      const storedFilename = await saveRecipeImage(dataUrl);
+      setImagePath(storedFilename);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setUploadingImage(false);
+      if (imageInputRef.current) {
+        imageInputRef.current.value = "";
+      }
+    }
   }
 
   function updateIngredient(
@@ -180,7 +217,7 @@ export function RecipeEditor({
       id: initialRecipe?.id ?? null,
       title: cleanTitle,
       description: description.trim() || null,
-      image_path: initialRecipe?.image_path ?? null,
+      image_path: imagePath,
       source_url: sourceUrl.trim() || null,
       servings: parsedServings && parsedServings > 0 ? parsedServings : 1,
       prep_time_min: parseOptionalInt(prepTime),
@@ -253,6 +290,75 @@ export function RecipeEditor({
             {error}
           </div>
         )}
+
+        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+          <span className="block text-xs font-semibold uppercase tracking-wide text-stone-500">
+            Foto de la receta
+          </span>
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            disabled={uploadingImage}
+            onChange={handleImageSelected}
+            className="hidden"
+          />
+
+          {imageSrc ? (
+            <div className="space-y-3">
+              <div className="overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
+                <img
+                  src={imageSrc}
+                  alt={title || "Foto de la receta"}
+                  className="max-h-56 w-full object-cover"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={uploadingImage}
+                  onClick={() => imageInputRef.current?.click()}
+                  className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 text-sm font-medium text-stone-800 active:scale-[0.98]"
+                >
+                  {uploadingImage ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Camera className="h-4 w-4 text-amber-600" />
+                  )}
+                  <span>Cambiar foto</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={uploadingImage}
+                  onClick={() => setImagePath(null)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 text-sm font-medium text-red-600 active:scale-95"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Quitar</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={uploadingImage}
+              onClick={() => imageInputRef.current?.click()}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 text-sm font-medium text-stone-700 transition active:scale-[0.98] disabled:opacity-60"
+            >
+              {uploadingImage ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
+                  <span>Comprimiendo y guardando foto...</span>
+                </>
+              ) : (
+                <>
+                  <Camera className="h-4 w-4 text-amber-600" />
+                  <span>Añadir foto (se comprime en local)</span>
+                </>
+              )}
+            </button>
+          )}
+        </section>
 
         <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-4">
           <div>

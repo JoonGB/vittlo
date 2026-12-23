@@ -1,12 +1,21 @@
 use std::collections::HashSet;
+use std::fs;
+use std::io::{Cursor, Read, Write};
+use std::path::Path;
 
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
+use base64::Engine;
 use chrono::{DateTime, SecondsFormat, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use uuid::Uuid;
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
+use crate::images::{images_dir, sanitize_image_filename, strip_base64_prefix};
 use crate::models::{BackupPayload, Ingredient, MergeStats, Recipe, Step, Tag, TagKind};
 
 const CURRENT_SCHEMA_VERSION: u32 = 1;
+const BACKUP_JSON_ENTRY: &str = "recetario_backup.json";
 
 fn now_utc() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
@@ -403,5 +412,109 @@ pub fn import_database_json(
     }
 
     tx.commit().map_err(|e| e.to_string())?;
+    Ok(stats)
+}
+
+pub fn export_database_zip(conn: &Connection, app_data_dir: &Path) -> Result<String, String> {
+    let json_content = export_database_json(conn)?;
+    let backup: BackupPayload = serde_json::from_str(&json_content).map_err(|e| e.to_string())?;
+
+    let mut buffer = Cursor::new(Vec::new());
+    {
+        let mut zip = ZipWriter::new(&mut buffer);
+
+        let json_options =
+            SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        zip.start_file(BACKUP_JSON_ENTRY, json_options)
+            .map_err(|e| format!("Error al crear el ZIP: {e}"))?;
+        zip.write_all(json_content.as_bytes())
+            .map_err(|e| format!("Error al escribir JSON en ZIP: {e}"))?;
+
+        let img_dir = app_data_dir.join("images");
+        let img_options =
+            SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        let mut written_images = HashSet::new();
+
+        for recipe in &backup.recipes {
+            let Some(raw_path) = recipe.image_path.as_deref() else {
+                continue;
+            };
+            let Ok(filename) = sanitize_image_filename(raw_path) else {
+                continue;
+            };
+            if !written_images.insert(filename.to_string()) {
+                continue;
+            }
+            let full_path = img_dir.join(filename);
+            if !full_path.exists() {
+                continue;
+            }
+            let bytes = fs::read(&full_path)
+                .map_err(|e| format!("Error al leer imagen {filename}: {e}"))?;
+            zip.start_file(format!("images/{filename}"), img_options)
+                .map_err(|e| format!("Error al añadir imagen al ZIP: {e}"))?;
+            zip.write_all(&bytes)
+                .map_err(|e| format!("Error al escribir imagen en ZIP: {e}"))?;
+        }
+
+        zip.finish()
+            .map_err(|e| format!("Error al finalizar el archivo ZIP: {e}"))?;
+    }
+
+    Ok(BASE64_STANDARD.encode(buffer.into_inner()))
+}
+
+pub fn import_database_zip(
+    conn: &mut Connection,
+    app_data_dir: &Path,
+    zip_base64: &str,
+) -> Result<MergeStats, String> {
+    let clean_b64 = strip_base64_prefix(zip_base64);
+    let zip_bytes = BASE64_STANDARD
+        .decode(clean_b64)
+        .map_err(|e| format!("Archivo ZIP base64 inválido: {e}"))?;
+
+    let mut archive = ZipArchive::new(Cursor::new(zip_bytes))
+        .map_err(|e| format!("No se pudo abrir el archivo ZIP: {e}"))?;
+
+    let mut json_content = String::new();
+    {
+        let mut json_entry = archive
+            .by_name(BACKUP_JSON_ENTRY)
+            .map_err(|_| format!("El archivo ZIP no contiene {BACKUP_JSON_ENTRY}."))?;
+        json_entry
+            .read_to_string(&mut json_content)
+            .map_err(|e| format!("Error al leer {BACKUP_JSON_ENTRY} del ZIP: {e}"))?;
+    }
+
+    let stats = import_database_json(conn, &json_content)?;
+
+    let target_img_dir = images_dir(app_data_dir)?;
+    for i in 0..archive.len() {
+        let mut entry = archive
+            .by_index(i)
+            .map_err(|e| format!("Error al leer entrada del ZIP: {e}"))?;
+        if entry.is_dir() {
+            continue;
+        }
+        let name = entry.name().to_string();
+        let Some(relative) = name.strip_prefix("images/") else {
+            continue;
+        };
+        let Ok(filename) = sanitize_image_filename(relative) else {
+            continue;
+        };
+        let dest = target_img_dir.join(filename);
+        if dest.exists() {
+            continue;
+        }
+        let mut bytes = Vec::new();
+        entry
+            .read_to_end(&mut bytes)
+            .map_err(|e| format!("Error al extraer imagen {filename}: {e}"))?;
+        fs::write(&dest, &bytes)
+            .map_err(|e| format!("Error al guardar imagen extraída {filename}: {e}"))?;
+    }
+
     Ok(stats)
 }

@@ -49,3 +49,21 @@ export function exportDatabaseJson(): Promise<string> {
 export function importDatabaseJson(jsonContent: string): Promise<MergeStats> {
   return invoke<MergeStats>("import_database_json", { jsonContent });
 }
+
+export function saveRecipeImage(imageBase64: string): Promise<string> {
+  return invoke<string>("save_recipe_image", { imageBase64 });
+}
+
+export function getRecipeImageDataUrl(
+  imagePath: string,
+): Promise<string | null> {
+  return invoke<string | null>("get_recipe_image_data_url", { imagePath });
+}
+
+export function exportDatabaseZip(): Promise<string> {
+  return invoke<string>("export_database_zip");
+}
+
+export function importDatabaseZip(zipBase64: string): Promise<MergeStats> {
+  return invoke<MergeStats>("import_database_zip", { zipBase64 });
+}

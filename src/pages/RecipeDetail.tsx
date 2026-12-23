@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { deleteRecipe, getRecipeById } from "../lib/tauri";
+import { useRecipeImage } from "../lib/useRecipeImage";
 import { useWakeLock } from "../lib/useWakeLock";
 import type { Recipe } from "../lib/types";
 
@@ -52,6 +53,7 @@ export function RecipeDetail({
   const [deleting, setDeleting] = useState(false);
 
   const wakeLockStatus = useWakeLock(cookingMode);
+  const imageSrc = useRecipeImage(recipe?.image_path);
 
   useEffect(() => {
     let cancelled = false;
@@ -244,6 +246,16 @@ export function RecipeDetail({
           <p className="text-sm text-stone-600">No se encontró la receta.</p>
         ) : (
           <div className={cookingMode ? "space-y-7" : "space-y-6"}>
+            {!cookingMode && imageSrc && (
+              <div className="overflow-hidden rounded-3xl border border-stone-200 bg-stone-100 shadow-xs">
+                <img
+                  src={imageSrc}
+                  alt={recipe.title}
+                  className="max-h-72 w-full object-cover"
+                />
+              </div>
+            )}
+
             <section>
               <h1
                 className={`font-bold tracking-tight text-stone-950 ${

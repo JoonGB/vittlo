@@ -1,9 +1,10 @@
 pub mod ai;
 pub mod db;
+pub mod images;
 pub mod models;
 pub mod scraper;
 
-use tauri::{Manager, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::db::Database;
 use crate::models::{AiImportPayload, MergeStats, Recipe, RecipeDraft, RecipeInput, RecipeSummary};
@@ -62,6 +63,39 @@ fn import_database_json(
     db::sync::import_database_json(&mut conn, &json_content)
 }
 
+#[tauri::command]
+fn save_recipe_image(app: AppHandle, image_base64: String) -> Result<String, String> {
+    let app_data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    images::save_compressed_image(&app_data_dir, &image_base64)
+}
+
+#[tauri::command]
+fn get_recipe_image_data_url(
+    app: AppHandle,
+    image_path: String,
+) -> Result<Option<String>, String> {
+    let app_data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    images::read_image_data_url(&app_data_dir, &image_path)
+}
+
+#[tauri::command]
+fn export_database_zip(app: AppHandle, db: State<'_, Database>) -> Result<String, String> {
+    let app_data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let conn = db.conn()?;
+    db::sync::export_database_zip(&conn, &app_data_dir)
+}
+
+#[tauri::command]
+fn import_database_zip(
+    app: AppHandle,
+    db: State<'_, Database>,
+    zip_base64: String,
+) -> Result<MergeStats, String> {
+    let app_data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let mut conn = db.conn()?;
+    db::sync::import_database_zip(&mut conn, &app_data_dir, &zip_base64)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -82,6 +116,10 @@ pub fn run() {
             import_recipe_with_ai,
             export_database_json,
             import_database_json,
+            save_recipe_image,
+            get_recipe_image_data_url,
+            export_database_zip,
+            import_database_zip,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

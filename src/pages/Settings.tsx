@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import {
+  Archive,
   Check,
   Copy,
   Database,
@@ -26,14 +27,77 @@ import {
   saveSettings,
   type AppSettings,
 } from "../lib/settings";
-import { exportDatabaseJson, importDatabaseJson } from "../lib/tauri";
+import {
+  exportDatabaseJson,
+  exportDatabaseZip,
+  importDatabaseJson,
+  importDatabaseZip,
+} from "../lib/tauri";
 import type { AiProvider, MergeStats } from "../lib/types";
+import { clearRecipeImageCache } from "../lib/useRecipeImage";
 
 interface SettingsProps {
   onDatabaseImported: () => void;
 }
 
-const BACKUP_FILENAME = "recetario_backup.json";
+const BACKUP_JSON_FILENAME = "recetario_backup.json";
+const BACKUP_ZIP_FILENAME = "recetario_backup.zip";
+
+function base64ToBlob(base64: string, mimeType: string): Blob {
+  const binary = window.atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mimeType });
+}
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      const commaIdx = result.indexOf(",");
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("Error al leer el archivo."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function shareOrDownloadBlob(
+  blob: Blob,
+  filename: string,
+  title: string,
+): Promise<"shared" | "downloaded" | "cancelled"> {
+  const file = new File([blob], filename, { type: blob.type });
+
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function" &&
+    navigator.canShare({ files: [file] })
+  ) {
+    try {
+      await navigator.share({ files: [file], title });
+      return "shared";
+    } catch (shareErr) {
+      if (shareErr instanceof DOMException && shareErr.name === "AbortError") {
+        return "cancelled";
+      }
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return "downloaded";
+}
 
 export function Settings({ onDatabaseImported }: SettingsProps) {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -127,51 +191,49 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
     }
   }
 
-  async function handleExportDownload() {
+  async function handleExportZip() {
+    setExporting(true);
+    setSyncError(null);
+    setSyncMessage(null);
+    try {
+      const zipBase64 = await exportDatabaseZip();
+      const blob = base64ToBlob(zipBase64, "application/zip");
+      const result = await shareOrDownloadBlob(
+        blob,
+        BACKUP_ZIP_FILENAME,
+        "Copia completa de Vittlo (con imágenes)",
+      );
+      if (result === "shared") {
+        setSyncMessage("Copia ZIP con imágenes compartida.");
+      } else if (result === "downloaded") {
+        setSyncMessage(`Archivo ${BACKUP_ZIP_FILENAME} exportado con imágenes.`);
+      }
+    } catch (err) {
+      setSyncError(`Error al exportar ZIP: ${String(err)}`);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleExportJson() {
     setExporting(true);
     setSyncError(null);
     setSyncMessage(null);
     try {
       const json = await exportDatabaseJson();
       const blob = new Blob([json], { type: "application/json" });
-      const file = new File([blob], BACKUP_FILENAME, {
-        type: "application/json",
-      });
-
-      if (
-        typeof navigator !== "undefined" &&
-        typeof navigator.share === "function" &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [file] })
-      ) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: "Copia de seguridad de Vittlo",
-          });
-          setSyncMessage("Copia de seguridad compartida.");
-          return;
-        } catch (shareErr) {
-          if (
-            shareErr instanceof DOMException &&
-            shareErr.name === "AbortError"
-          ) {
-            return;
-          }
-        }
+      const result = await shareOrDownloadBlob(
+        blob,
+        BACKUP_JSON_FILENAME,
+        "Copia de seguridad de Vittlo",
+      );
+      if (result === "shared") {
+        setSyncMessage("Copia JSON compartida.");
+      } else if (result === "downloaded") {
+        setSyncMessage(`Archivo ${BACKUP_JSON_FILENAME} exportado.`);
       }
-
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = BACKUP_FILENAME;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setSyncMessage(`Archivo ${BACKUP_FILENAME} exportado.`);
     } catch (err) {
-      setSyncError(`Error al exportar: ${String(err)}`);
+      setSyncError(`Error al exportar JSON: ${String(err)}`);
     } finally {
       setExporting(false);
     }
@@ -201,10 +263,24 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
     setSyncMessage(null);
     setMergeStats(null);
     try {
-      const text = await file.text();
-      const stats = await importDatabaseJson(text);
+      const isZip =
+        file.name.toLowerCase().endsWith(".zip") ||
+        file.type === "application/zip" ||
+        file.type === "application/x-zip-compressed";
+
+      let stats: MergeStats;
+      if (isZip) {
+        const b64 = await readFileAsBase64(file);
+        stats = await importDatabaseZip(b64);
+        clearRecipeImageCache();
+        setSyncMessage("Copia ZIP (con imágenes) importada y combinada.");
+      } else {
+        const text = await file.text();
+        stats = await importDatabaseJson(text);
+        setSyncMessage("Copia JSON importada y combinada correctamente.");
+      }
+
       setMergeStats(stats);
-      setSyncMessage("Copia importada y combinada correctamente.");
       onDatabaseImported();
     } catch (err) {
       setSyncError(String(err));
@@ -354,21 +430,25 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
           </form>
         )}
 
-        <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
+        <section className="space-y-3.5 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
           <div className="flex items-center gap-2">
             <Database className="h-4 w-4 text-amber-600" />
             <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-500">
-              Portabilidad y copias (JSON)
+              Portabilidad y copias (ZIP / JSON)
             </h2>
           </div>
 
           <p className="text-sm leading-relaxed text-stone-600">
-            Exporta tu recetario a{" "}
+            Exporta tu recetario completo en{" "}
             <code className="rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-800">
-              {BACKUP_FILENAME}
+              .zip
             </code>{" "}
-            o importa una copia desde otro dispositivo. Al importar se combinan
-            los cambios conservando siempre la versión más reciente por{" "}
+            (con fotos incluidas) o en{" "}
+            <code className="rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-800">
+              .json
+            </code>
+            . Al importar se combinan cambios conservando siempre el más
+            reciente por{" "}
             <code className="rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-800">
               updated_at
             </code>
@@ -378,25 +458,35 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
           <input
             ref={importInputRef}
             type="file"
-            accept=".json,application/json"
+            accept=".zip,.json,application/zip,application/json"
             disabled={importing}
             onChange={handleImportFile}
             className="hidden"
           />
 
+          <button
+            type="button"
+            disabled={exporting || importing}
+            onClick={handleExportZip}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-stone-900 px-4 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
+          >
+            {exporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Archive className="h-4 w-4" />
+            )}
+            <span>Exportar ZIP (recetas + imágenes)</span>
+          </button>
+
           <div className="flex gap-2">
             <button
               type="button"
               disabled={exporting || importing}
-              onClick={handleExportDownload}
-              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-stone-900 px-4 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60"
+              onClick={handleExportJson}
+              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 text-sm font-medium text-stone-800 transition active:scale-[0.98] disabled:opacity-60"
             >
-              {exporting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              <span>Exportar JSON</span>
+              <Download className="h-4 w-4" />
+              <span>Exportar solo JSON</span>
             </button>
 
             <button
@@ -404,7 +494,7 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
               disabled={exporting || importing}
               onClick={handleCopyJson}
               aria-label="Copiar JSON al portapapeles"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 active:scale-95 disabled:opacity-60"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 active:scale-95 disabled:opacity-60"
             >
               <Copy className="h-4 w-4" />
             </button>
@@ -424,7 +514,7 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
             ) : (
               <>
                 <Upload className="h-4 w-4 text-amber-600" />
-                <span>Importar y combinar copia (.json)</span>
+                <span>Importar copia (.zip o .json)</span>
               </>
             )}
           </button>
