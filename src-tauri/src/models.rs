@@ -1,0 +1,118 @@
+use serde::{Deserialize, Serialize};
+
+fn default_servings() -> f64 {
+    1.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Ingredient {
+    pub name: String,
+    pub quantity: Option<f64>,
+    pub unit: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Step {
+    pub order: u32,
+    pub instruction: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Recipe {
+    pub id: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub image_path: Option<String>,
+    pub source_url: Option<String>,
+    #[serde(default = "default_servings")]
+    pub servings: f64,
+    pub prep_time_min: Option<i32>,
+    pub cook_time_min: Option<i32>,
+    pub ingredients: Vec<Ingredient>,
+    pub steps: Vec<Step>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    pub notes: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+    pub deleted_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct RecipeDraft {
+    pub title: String,
+    pub description: Option<String>,
+    pub image_path: Option<String>,
+    pub source_url: Option<String>,
+    #[serde(default = "default_servings")]
+    pub servings: f64,
+    pub prep_time_min: Option<i32>,
+    pub cook_time_min: Option<i32>,
+    pub ingredients: Vec<Ingredient>,
+    pub steps: Vec<Step>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct RecipeInput {
+    pub id: Option<String>,
+    pub title: String,
+    pub description: Option<String>,
+    pub image_path: Option<String>,
+    pub source_url: Option<String>,
+    #[serde(default = "default_servings")]
+    pub servings: f64,
+    pub prep_time_min: Option<i32>,
+    pub cook_time_min: Option<i32>,
+    pub ingredients: Vec<Ingredient>,
+    pub steps: Vec<Step>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct RecipeSummary {
+    pub id: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub image_path: Option<String>,
+    pub servings: f64,
+    pub prep_time_min: Option<i32>,
+    pub cook_time_min: Option<i32>,
+    pub tags: Vec<String>,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TagKind {
+    Category,
+    #[default]
+    Tag,
+    Tool,
+}
+
+impl TagKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Category => "category",
+            Self::Tag => "tag",
+            Self::Tool => "tool",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Tag {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub kind: TagKind,
+    pub updated_at: String,
+    pub deleted_at: Option<String>,
+}
