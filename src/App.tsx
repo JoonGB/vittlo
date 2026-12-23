@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BottomNav } from "./components/BottomNav";
 import { SidebarNav } from "./components/SidebarNav";
+import { loadSettings, recordLastCloudSync } from "./lib/settings";
+import { syncWithCloud } from "./lib/tauri";
 import type { Recipe, RecipeDraft } from "./lib/types";
 import { Home } from "./pages/Home";
 import { Import } from "./pages/Import";
@@ -26,6 +28,49 @@ type Route =
 function App() {
   const [route, setRoute] = useState<Route>({ view: "home" });
   const [refreshKey, setRefreshKey] = useState(0);
+  const [localMutationVersion, setLocalMutationVersion] = useState(0);
+  const syncInFlightRef = useRef(false);
+
+  const runBackgroundCloudSync = useCallback(async () => {
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
+    try {
+      const settings = await loadSettings();
+      if (!settings.cloud_sync_auto || !settings.turso_url.trim()) {
+        return;
+      }
+      const stats = await syncWithCloud({
+        turso_url: settings.turso_url.trim(),
+        auth_token: settings.turso_auth_token.trim(),
+      });
+      await recordLastCloudSync(stats.synced_at);
+      if (stats.pulled > 0) {
+        setRefreshKey((k) => k + 1);
+      }
+    } catch {
+      // Offline or transient cloud errors stay silent in background auto-sync
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    void runBackgroundCloudSync();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void runBackgroundCloudSync();
+      }
+    }, 5 * 60 * 1000);
+    return () => window.clearInterval(interval);
+  }, [runBackgroundCloudSync]);
+
+  useEffect(() => {
+    if (localMutationVersion === 0) return;
+    const timer = window.setTimeout(() => {
+      void runBackgroundCloudSync();
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [localMutationVersion, runBackgroundCloudSync]);
 
   function goHome(shouldRefresh = false) {
     if (shouldRefresh) {
@@ -121,7 +166,10 @@ function App() {
                 returnTo: { detail: recipe.id, detailReturnTo: route.returnTo },
               })
             }
-            onDeleted={() => goHome(true)}
+            onDeleted={() => {
+              setLocalMutationVersion((v) => v + 1);
+              goHome(true);
+            }}
             onOpenShoppingList={() => setRoute({ view: "shopping" })}
           />
         )}
@@ -143,6 +191,7 @@ function App() {
             }}
             onSaved={(saved) => {
               setRefreshKey((k) => k + 1);
+              setLocalMutationVersion((v) => v + 1);
               setRoute({ view: "detail", recipeId: saved.id, returnTo: "home" });
             }}
           />

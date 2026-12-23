@@ -16,7 +16,7 @@ Nombre temporal: `Vittlo`.
 1. **Local-first / cero servidor obligatorio:** Todo el núcleo funciona offline en el dispositivo. Las únicas llamadas externas permitidas son:
    - Scraping directo de URLs (JSON-LD) desde Rust.
    - Llamadas a API de IA (Gemini / OpenAI) usando la API Key del usuario (BYOK - Bring Your Own Key).
-   - Llamadas opcionales a servicios configurados por el usuario en `settings.json` (microservicio opcional de extracción de vídeo social en Fase 3.2).
+   - Llamadas opcionales a servicios configurados por el usuario en `settings.json` (microservicio opcional de extracción de vídeo social en Fase 3.2 y Cloud Sync opcional vía Turso/libSQL en Fase 3.3).
 2. **Un solo paso a la vez:** Implementa únicamente la tarea activa de `ROADMAP.md`. No adelantes features de fases futuras.
 3. **Respeto estricto al esquema:** No inventes columnas ni cambies tipos sin actualizar `SCHEMA.md`.
 4. **Identificadores y borrado:**

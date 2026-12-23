@@ -1,3 +1,4 @@
+pub mod cloud_sync;
 pub mod planner;
 pub mod recipes;
 pub mod shopping;

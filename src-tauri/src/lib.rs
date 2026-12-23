@@ -8,8 +8,9 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::db::Database;
 use crate::models::{
-    AiImportPayload, MealPlanEntry, MealPlanInput, MergeStats, Recipe, RecipeDraft, RecipeInput,
-    RecipeSummary, ShoppingItem, ShoppingItemInput, SocialImportPayload,
+    AiImportPayload, CloudSyncConfig, CloudSyncStats, MealPlanEntry, MealPlanInput, MergeStats,
+    Recipe, RecipeDraft, RecipeInput, RecipeSummary, ShoppingItem, ShoppingItemInput,
+    SocialImportPayload,
 };
 
 #[tauri::command]
@@ -163,6 +164,19 @@ fn delete_meal_plan(db: State<'_, Database>, id: String) -> Result<(), String> {
     db::planner::delete_meal_plan(&conn, &id)
 }
 
+#[tauri::command]
+async fn test_cloud_sync(config: CloudSyncConfig) -> Result<String, String> {
+    db::cloud_sync::test_connection(config).await
+}
+
+#[tauri::command]
+async fn sync_with_cloud(
+    db: State<'_, Database>,
+    config: CloudSyncConfig,
+) -> Result<CloudSyncStats, String> {
+    db::cloud_sync::sync_with_turso(&db, config).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -196,6 +210,8 @@ pub fn run() {
             get_meal_plans,
             add_meal_plan,
             delete_meal_plan,
+            test_cloud_sync,
+            sync_with_cloud,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

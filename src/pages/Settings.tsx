@@ -9,6 +9,7 @@ import {
   Archive,
   Check,
   Clapperboard,
+  Cloud,
   Copy,
   Database,
   Download,
@@ -17,6 +18,7 @@ import {
   KeyRound,
   Link2,
   Loader2,
+  RefreshCw,
   Save,
   Settings as SettingsIcon,
   ShieldCheck,
@@ -26,6 +28,7 @@ import {
 import {
   DEFAULT_SETTINGS,
   loadSettings,
+  recordLastCloudSync,
   saveSettings,
   type AppSettings,
 } from "../lib/settings";
@@ -34,8 +37,10 @@ import {
   exportDatabaseZip,
   importDatabaseJson,
   importDatabaseZip,
+  syncWithCloud,
+  testCloudSync,
 } from "../lib/tauri";
-import type { AiProvider, MergeStats } from "../lib/types";
+import type { AiProvider, CloudSyncStats, MergeStats } from "../lib/types";
 import { clearRecipeImageCache } from "../lib/useRecipeImage";
 
 interface SettingsProps {
@@ -115,6 +120,12 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [mergeStats, setMergeStats] = useState<MergeStats | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [cloudTesting, setCloudTesting] = useState(false);
+  const [cloudSyncing, setCloudSyncing] = useState(false);
+  const [cloudMessage, setCloudMessage] = useState<string | null>(null);
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [cloudStats, setCloudStats] = useState<CloudSyncStats | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -291,6 +302,48 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
       if (importInputRef.current) {
         importInputRef.current.value = "";
       }
+    }
+  }
+
+  async function handleTestCloud() {
+    setCloudTesting(true);
+    setCloudError(null);
+    setCloudMessage(null);
+    try {
+      const msg = await testCloudSync({
+        turso_url: settings.turso_url.trim(),
+        auth_token: settings.turso_auth_token.trim(),
+      });
+      setCloudMessage(msg);
+    } catch (err) {
+      setCloudError(String(err));
+    } finally {
+      setCloudTesting(false);
+    }
+  }
+
+  async function handleCloudSync() {
+    setCloudSyncing(true);
+    setCloudError(null);
+    setCloudMessage(null);
+    setCloudStats(null);
+    try {
+      await saveSettings(settings);
+      const stats = await syncWithCloud({
+        turso_url: settings.turso_url.trim(),
+        auth_token: settings.turso_auth_token.trim(),
+      });
+      await recordLastCloudSync(stats.synced_at);
+      setSettings((prev) => ({ ...prev, last_cloud_sync_at: stats.synced_at }));
+      setCloudStats(stats);
+      setCloudMessage("Sincronización completada.");
+      if (stats.pulled > 0) {
+        onDatabaseImported();
+      }
+    } catch (err) {
+      setCloudError(String(err));
+    } finally {
+      setCloudSyncing(false);
     }
   }
 
@@ -488,6 +541,157 @@ export function Settings({ onDatabaseImported }: SettingsProps) {
             </div>
           </form>
         )}
+
+        <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Cloud className="h-4 w-4 text-amber-600" />
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-500">
+                Cloud Sync (Turso / libSQL)
+              </h2>
+            </div>
+            {settings.last_cloud_sync_at && (
+              <span className="text-[11px] text-stone-500">
+                Última:{" "}
+                {new Date(settings.last_cloud_sync_at).toLocaleString("es-ES", {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            )}
+          </div>
+
+          <p className="text-sm leading-relaxed text-stone-600">
+            Sincronización bidireccional opcional con tu base de datos{" "}
+            <span className="font-medium text-stone-800">Turso / libSQL</span>{" "}
+            vía HTTP API usando{" "}
+            <code className="rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-800">
+              UUIDv7
+            </code>{" "}
+            y{" "}
+            <code className="rounded bg-stone-100 px-1 py-0.5 text-xs text-stone-800">
+              updated_at
+            </code>
+            . Funciona 100% offline si no se configura.
+          </p>
+
+          <div className="space-y-3">
+            <div className="relative">
+              <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+              <input
+                type="url"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                value={settings.turso_url}
+                onChange={(e) => {
+                  setSettings((prev) => ({
+                    ...prev,
+                    turso_url: e.target.value,
+                  }));
+                  setSavedFeedback(false);
+                }}
+                placeholder="libsql://mi-vittlo-usuario.turso.io"
+                className="h-11 w-full rounded-xl border border-stone-200 bg-stone-50 pl-10 pr-3.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-500 focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <input
+              type={showKey ? "text" : "password"}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={settings.turso_auth_token}
+              onChange={(e) => {
+                setSettings((prev) => ({
+                  ...prev,
+                  turso_auth_token: e.target.value,
+                }));
+                setSavedFeedback(false);
+              }}
+              placeholder="Turso Auth Token (JWT)"
+              className="h-11 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-500 focus:bg-white focus:outline-none"
+            />
+
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2">
+              <span className="text-sm font-medium text-stone-800">
+                Sincronización automática en segundo plano
+              </span>
+              <input
+                type="checkbox"
+                checked={settings.cloud_sync_auto}
+                onChange={(e) => {
+                  const next = {
+                    ...settings,
+                    cloud_sync_auto: e.target.checked,
+                  };
+                  setSettings(next);
+                  void saveSettings(next);
+                }}
+                className="h-5 w-5 accent-amber-600"
+              />
+            </label>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={cloudTesting || cloudSyncing || !settings.turso_url.trim()}
+              onClick={handleTestCloud}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 text-sm font-medium text-stone-800 active:scale-[0.98] disabled:opacity-50"
+            >
+              {cloudTesting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Cloud className="h-4 w-4 text-amber-600" />
+              )}
+              <span>Probar</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={cloudSyncing || cloudTesting || !settings.turso_url.trim()}
+              onClick={handleCloudSync}
+              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white shadow-xs active:scale-[0.98] disabled:opacity-50"
+            >
+              {cloudSyncing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              <span>
+                {cloudSyncing ? "Sincronizando..." : "Sincronizar ahora"}
+              </span>
+            </button>
+          </div>
+
+          {cloudError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {cloudError}
+            </div>
+          )}
+
+          {cloudMessage && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+              <div className="flex items-center gap-2 font-medium">
+                <Check className="h-4 w-4 shrink-0" />
+                <span>{cloudMessage}</span>
+              </div>
+              {cloudStats && (
+                <p className="mt-1.5 text-xs text-emerald-900/90">
+                  Subidos: {cloudStats.pushed} ({cloudStats.recipes_pushed}{" "}
+                  recetas, {cloudStats.shopping_pushed} compra,{" "}
+                  {cloudStats.planner_pushed} menú) · Descargados:{" "}
+                  {cloudStats.pulled} ({cloudStats.recipes_pulled} recetas,{" "}
+                  {cloudStats.shopping_pulled} compra,{" "}
+                  {cloudStats.planner_pulled} menú).
+                </p>
+              )}
+            </div>
+          )}
+        </section>
 
         <section className="space-y-3.5 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
           <div className="flex items-center gap-2">

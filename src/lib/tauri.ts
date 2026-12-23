@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AiImportPayload,
+  CloudSyncConfig,
+  CloudSyncStats,
   MealPlanEntry,
   MealPlanInput,
   MergeStats,
@@ -117,4 +119,14 @@ export function addMealPlan(input: MealPlanInput): Promise<MealPlanEntry> {
 
 export function deleteMealPlan(id: string): Promise<void> {
   return invoke<void>("delete_meal_plan", { id });
+}
+
+export function testCloudSync(config: CloudSyncConfig): Promise<string> {
+  return invoke<string>("test_cloud_sync", { config });
+}
+
+export function syncWithCloud(
+  config: CloudSyncConfig,
+): Promise<CloudSyncStats> {
+  return invoke<CloudSyncStats>("sync_with_cloud", { config });
 }

@@ -240,3 +240,24 @@ pub struct MealPlanInput {
     pub servings: Option<f64>,
     pub notes: Option<String>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CloudSyncConfig {
+    pub turso_url: String,
+    pub auth_token: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct CloudSyncStats {
+    pub pushed: usize,
+    pub pulled: usize,
+    pub recipes_pushed: usize,
+    pub recipes_pulled: usize,
+    pub tags_pushed: usize,
+    pub tags_pulled: usize,
+    pub shopping_pushed: usize,
+    pub shopping_pulled: usize,
+    pub planner_pushed: usize,
+    pub planner_pulled: usize,
+    pub synced_at: String,
+}

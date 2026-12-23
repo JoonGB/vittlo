@@ -130,3 +130,22 @@ export interface MealPlanInput {
   servings?: number | null;
   notes?: string | null;
 }
+
+export interface CloudSyncConfig {
+  turso_url: string;
+  auth_token: string;
+}
+
+export interface CloudSyncStats {
+  pushed: number;
+  pulled: number;
+  recipes_pushed: number;
+  recipes_pulled: number;
+  tags_pushed: number;
+  tags_pulled: number;
+  shopping_pushed: number;
+  shopping_pulled: number;
+  planner_pushed: number;
+  planner_pulled: number;
+  synced_at: string;
+}
