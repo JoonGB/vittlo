@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AiImportPayload,
+  MealPlanEntry,
+  MealPlanInput,
   MergeStats,
   Recipe,
   RecipeDraft,
@@ -93,4 +95,19 @@ export function deleteShoppingItem(id: string): Promise<void> {
 
 export function clearCheckedShoppingItems(): Promise<number> {
   return invoke<number>("clear_checked_shopping_items");
+}
+
+export function getMealPlans(
+  startDate: string,
+  endDate: string,
+): Promise<MealPlanEntry[]> {
+  return invoke<MealPlanEntry[]>("get_meal_plans", { startDate, endDate });
+}
+
+export function addMealPlan(input: MealPlanInput): Promise<MealPlanEntry> {
+  return invoke<MealPlanEntry>("add_meal_plan", { input });
+}
+
+export function deleteMealPlan(id: string): Promise<void> {
+  return invoke<void>("delete_meal_plan", { id });
 }

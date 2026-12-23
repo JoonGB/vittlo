@@ -98,3 +98,27 @@ export interface ShoppingItemInput {
   tag?: string | null;
   recipe_id?: string | null;
 }
+
+export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
+
+export interface MealPlanEntry {
+  id: string;
+  plan_date: string;
+  meal_slot: MealSlot;
+  recipe_id: string;
+  recipe_title: string;
+  recipe_image_path?: string | null;
+  servings: number;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+export interface MealPlanInput {
+  plan_date: string;
+  meal_slot: MealSlot;
+  recipe_id: string;
+  servings?: number | null;
+  notes?: string | null;
+}

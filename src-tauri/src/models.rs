@@ -177,3 +177,56 @@ pub struct ShoppingItemInput {
     pub tag: Option<String>,
     pub recipe_id: Option<String>,
 }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum MealSlot {
+    Breakfast,
+    Lunch,
+    Dinner,
+    Snack,
+}
+
+impl MealSlot {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Breakfast => "breakfast",
+            Self::Lunch => "lunch",
+            Self::Dinner => "dinner",
+            Self::Snack => "snack",
+        }
+    }
+
+    pub fn from_db(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "breakfast" => Self::Breakfast,
+            "dinner" => Self::Dinner,
+            "snack" => Self::Snack,
+            _ => Self::Lunch,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct MealPlanEntry {
+    pub id: String,
+    pub plan_date: String,
+    pub meal_slot: MealSlot,
+    pub recipe_id: String,
+    pub recipe_title: String,
+    pub recipe_image_path: Option<String>,
+    pub servings: f64,
+    pub notes: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+    pub deleted_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MealPlanInput {
+    pub plan_date: String,
+    pub meal_slot: MealSlot,
+    pub recipe_id: String,
+    pub servings: Option<f64>,
+    pub notes: Option<String>,
+}

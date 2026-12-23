@@ -1,3 +1,4 @@
+pub mod planner;
 pub mod recipes;
 pub mod shopping;
 pub mod sync;
@@ -67,6 +68,24 @@ CREATE INDEX IF NOT EXISTS idx_shopping_deleted ON shopping_items(deleted_at);
 CREATE INDEX IF NOT EXISTS idx_shopping_tag ON shopping_items(tag);
 "#;
 
+const MIGRATION_V3: &str = r#"
+CREATE TABLE IF NOT EXISTS meal_plans (
+    id TEXT PRIMARY KEY,
+    plan_date TEXT NOT NULL,
+    meal_slot TEXT NOT NULL,
+    recipe_id TEXT NOT NULL,
+    servings REAL DEFAULT 1,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_meal_plans_date ON meal_plans(plan_date);
+CREATE INDEX IF NOT EXISTS idx_meal_plans_deleted ON meal_plans(deleted_at);
+"#;
+
 pub struct Database {
     conn: Mutex<Connection>,
 }
@@ -106,6 +125,13 @@ fn run_migrations(conn: &mut Connection) -> Result<(), rusqlite::Error> {
         let tx = conn.transaction()?;
         tx.execute_batch(MIGRATION_V2)?;
         tx.pragma_update(None, "user_version", 2)?;
+        tx.commit()?;
+    }
+
+    if version < 3 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V3)?;
+        tx.pragma_update(None, "user_version", 3)?;
         tx.commit()?;
     }
 

@@ -3,22 +3,23 @@ import { BottomNav } from "./components/BottomNav";
 import type { Recipe, RecipeDraft } from "./lib/types";
 import { Home } from "./pages/Home";
 import { Import } from "./pages/Import";
+import { MealPlanner } from "./pages/MealPlanner";
 import { RecipeDetail } from "./pages/RecipeDetail";
 import { RecipeEditor } from "./pages/RecipeEditor";
 import { Settings } from "./pages/Settings";
 import { ShoppingList } from "./pages/ShoppingList";
 import "./App.css";
 
-type TabView = "home" | "shopping" | "import" | "settings";
+type TabView = "home" | "planner" | "shopping" | "import" | "settings";
 
 type Route =
   | { view: TabView }
-  | { view: "detail"; recipeId: string }
+  | { view: "detail"; recipeId: string; returnTo: TabView }
   | {
       view: "editor";
       recipe: Recipe | null;
       draft?: RecipeDraft | null;
-      returnTo: TabView | { detail: string };
+      returnTo: TabView | { detail: string; detailReturnTo: TabView };
     };
 
 function App() {
@@ -38,6 +39,7 @@ function App() {
 
   const showBottomNav =
     route.view === "home" ||
+    route.view === "planner" ||
     route.view === "shopping" ||
     route.view === "import" ||
     route.view === "settings";
@@ -47,8 +49,19 @@ function App() {
       {route.view === "home" && (
         <Home
           refreshKey={refreshKey}
-          onSelectRecipe={(recipeId) => setRoute({ view: "detail", recipeId })}
+          onSelectRecipe={(recipeId) =>
+            setRoute({ view: "detail", recipeId, returnTo: "home" })
+          }
           onCreateRecipe={() => openNewRecipe("home")}
+        />
+      )}
+
+      {route.view === "planner" && (
+        <MealPlanner
+          onSelectRecipe={(recipeId) =>
+            setRoute({ view: "detail", recipeId, returnTo: "planner" })
+          }
+          onCreateRecipe={() => openNewRecipe("planner")}
         />
       )}
 
@@ -77,9 +90,9 @@ function App() {
         <BottomNav
           active={route.view}
           onSelectHome={() => goHome()}
+          onSelectPlanner={() => setRoute({ view: "planner" })}
           onSelectShopping={() => setRoute({ view: "shopping" })}
           onSelectImport={() => setRoute({ view: "import" })}
-          onSelectNewRecipe={() => openNewRecipe(route.view)}
           onSelectSettings={() => setRoute({ view: "settings" })}
         />
       )}
@@ -87,13 +100,13 @@ function App() {
       {route.view === "detail" && (
         <RecipeDetail
           recipeId={route.recipeId}
-          onBack={() => goHome()}
+          onBack={() => setRoute({ view: route.returnTo })}
           onEdit={(recipe) =>
             setRoute({
               view: "editor",
               recipe,
               draft: null,
-              returnTo: { detail: recipe.id },
+              returnTo: { detail: recipe.id, detailReturnTo: route.returnTo },
             })
           }
           onDeleted={() => goHome(true)}
@@ -109,12 +122,16 @@ function App() {
             if (typeof route.returnTo === "string") {
               setRoute({ view: route.returnTo });
             } else {
-              setRoute({ view: "detail", recipeId: route.returnTo.detail });
+              setRoute({
+                view: "detail",
+                recipeId: route.returnTo.detail,
+                returnTo: route.returnTo.detailReturnTo,
+              });
             }
           }}
           onSaved={(saved) => {
             setRefreshKey((k) => k + 1);
-            setRoute({ view: "detail", recipeId: saved.id });
+            setRoute({ view: "detail", recipeId: saved.id, returnTo: "home" });
           }}
         />
       )}

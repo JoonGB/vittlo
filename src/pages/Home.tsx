@@ -114,31 +114,42 @@ export function Home({
               </div>
             </div>
 
-            <div className="flex items-center gap-1 rounded-xl border border-stone-200 bg-white p-1">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                aria-label="Vista en lista"
-                onClick={() => setLayout("list")}
-                className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
-                  layout === "list"
-                    ? "bg-amber-600 text-white"
-                    : "text-stone-500 hover:bg-stone-100"
-                }`}
+                onClick={onCreateRecipe}
+                className="inline-flex h-11 items-center gap-1 rounded-xl bg-amber-600 px-3.5 text-sm font-semibold text-white shadow-xs active:scale-95"
               >
-                <List className="h-4 w-4" />
+                <Plus className="h-4 w-4" />
+                <span>Nueva</span>
               </button>
-              <button
-                type="button"
-                aria-label="Vista en cuadrícula"
-                onClick={() => setLayout("grid")}
-                className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
-                  layout === "grid"
-                    ? "bg-amber-600 text-white"
-                    : "text-stone-500 hover:bg-stone-100"
-                }`}
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </button>
+
+              <div className="flex items-center gap-1 rounded-xl border border-stone-200 bg-white p-1">
+                <button
+                  type="button"
+                  aria-label="Vista en lista"
+                  onClick={() => setLayout("list")}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
+                    layout === "list"
+                      ? "bg-amber-600 text-white"
+                      : "text-stone-500 hover:bg-stone-100"
+                  }`}
+                >
+                  <List className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Vista en cuadrícula"
+                  onClick={() => setLayout("grid")}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
+                    layout === "grid"
+                      ? "bg-amber-600 text-white"
+                      : "text-stone-500 hover:bg-stone-100"
+                  }`}
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
 

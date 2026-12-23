@@ -1,26 +1,26 @@
 import {
   BookOpen,
+  CalendarDays,
   Download,
-  PlusCircle,
   Settings,
   ShoppingCart,
 } from "lucide-react";
 
 interface BottomNavProps {
-  active: "home" | "shopping" | "import" | "editor" | "settings";
+  active: "home" | "planner" | "shopping" | "import" | "settings";
   onSelectHome: () => void;
+  onSelectPlanner: () => void;
   onSelectShopping: () => void;
   onSelectImport: () => void;
-  onSelectNewRecipe: () => void;
   onSelectSettings: () => void;
 }
 
 export function BottomNav({
   active,
   onSelectHome,
+  onSelectPlanner,
   onSelectShopping,
   onSelectImport,
-  onSelectNewRecipe,
   onSelectSettings,
 }: BottomNavProps) {
   return (
@@ -40,6 +40,18 @@ export function BottomNav({
         >
           <BookOpen className="h-5 w-5" />
           <span>Recetas</span>
+        </button>
+        <button
+          type="button"
+          onClick={onSelectPlanner}
+          className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition active:scale-95 ${
+            active === "planner"
+              ? "bg-amber-50 text-amber-700"
+              : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+          }`}
+        >
+          <CalendarDays className="h-5 w-5" />
+          <span>Menú</span>
         </button>
         <button
           type="button"
@@ -64,18 +76,6 @@ export function BottomNav({
         >
           <Download className="h-5 w-5" />
           <span>Importar</span>
-        </button>
-        <button
-          type="button"
-          onClick={onSelectNewRecipe}
-          className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition active:scale-95 ${
-            active === "editor"
-              ? "bg-amber-50 text-amber-700"
-              : "text-stone-500 hover:bg-stone-100 hover:text-stone-800"
-          }`}
-        >
-          <PlusCircle className="h-5 w-5" />
-          <span>Nueva</span>
         </button>
         <button
           type="button"

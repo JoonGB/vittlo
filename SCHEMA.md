@@ -61,6 +61,25 @@ CREATE INDEX IF NOT EXISTS idx_shopping_deleted ON shopping_items(deleted_at);
 CREATE INDEX IF NOT EXISTS idx_shopping_tag ON shopping_items(tag);
 ```
 
+### Migración `v3` (`meal_plans`)
+```sql
+CREATE TABLE IF NOT EXISTS meal_plans (
+    id TEXT PRIMARY KEY,              -- UUIDv7
+    plan_date TEXT NOT NULL,          -- Fecha local YYYY-MM-DD
+    meal_slot TEXT NOT NULL,          -- 'breakfast' | 'lunch' | 'dinner' | 'snack'
+    recipe_id TEXT NOT NULL,
+    servings REAL DEFAULT 1,
+    notes TEXT,
+    created_at TEXT NOT NULL,         -- ISO-8601 UTC
+    updated_at TEXT NOT NULL,         -- ISO-8601 UTC
+    deleted_at TEXT,                  -- NULL si activo, ISO-8601 UTC si borrado
+    FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_meal_plans_date ON meal_plans(plan_date);
+CREATE INDEX IF NOT EXISTS idx_meal_plans_deleted ON meal_plans(deleted_at);
+```
+
 > **Decisión de diseño:** `ingredients_json` y `steps_json` se guardan como JSON dentro de `recipes` para hacer las lecturas, el escalado y el export/import ultra rápidos y sin joins complejos en el MVP.
 
 ## 2. Modelos de Datos (TypeScript / Rust)
@@ -106,6 +125,22 @@ export interface ShoppingItem {
   tag: string;
   checked: boolean;
   recipe_id?: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+export interface MealPlanEntry {
+  id: string;
+  plan_date: string;
+  meal_slot: MealSlot;
+  recipe_id: string;
+  recipe_title: string;
+  recipe_image_path?: string | null;
+  servings: number;
+  notes?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at?: string | null;

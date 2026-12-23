@@ -8,8 +8,8 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::db::Database;
 use crate::models::{
-    AiImportPayload, MergeStats, Recipe, RecipeDraft, RecipeInput, RecipeSummary, ShoppingItem,
-    ShoppingItemInput,
+    AiImportPayload, MealPlanEntry, MealPlanInput, MergeStats, Recipe, RecipeDraft, RecipeInput,
+    RecipeSummary, ShoppingItem, ShoppingItemInput,
 };
 
 #[tauri::command]
@@ -136,6 +136,28 @@ fn clear_checked_shopping_items(db: State<'_, Database>) -> Result<usize, String
     db::shopping::clear_checked_shopping_items(&conn)
 }
 
+#[tauri::command]
+fn get_meal_plans(
+    db: State<'_, Database>,
+    start_date: String,
+    end_date: String,
+) -> Result<Vec<MealPlanEntry>, String> {
+    let conn = db.conn()?;
+    db::planner::get_meal_plans(&conn, &start_date, &end_date)
+}
+
+#[tauri::command]
+fn add_meal_plan(db: State<'_, Database>, input: MealPlanInput) -> Result<MealPlanEntry, String> {
+    let conn = db.conn()?;
+    db::planner::add_meal_plan(&conn, input)
+}
+
+#[tauri::command]
+fn delete_meal_plan(db: State<'_, Database>, id: String) -> Result<(), String> {
+    let conn = db.conn()?;
+    db::planner::delete_meal_plan(&conn, &id)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -165,6 +187,9 @@ pub fn run() {
             toggle_shopping_item,
             delete_shopping_item,
             clear_checked_shopping_items,
+            get_meal_plans,
+            add_meal_plan,
+            delete_meal_plan,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
