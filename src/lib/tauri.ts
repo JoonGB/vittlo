@@ -6,6 +6,8 @@ import type {
   RecipeDraft,
   RecipeInput,
   RecipeSummary,
+  ShoppingItem,
+  ShoppingItemInput,
 } from "./types";
 
 export function getRecipes(
@@ -66,4 +68,29 @@ export function exportDatabaseZip(): Promise<string> {
 
 export function importDatabaseZip(zipBase64: string): Promise<MergeStats> {
   return invoke<MergeStats>("import_database_zip", { zipBase64 });
+}
+
+export function getShoppingItems(): Promise<ShoppingItem[]> {
+  return invoke<ShoppingItem[]>("get_shopping_items");
+}
+
+export function addShoppingItems(
+  items: ShoppingItemInput[],
+): Promise<ShoppingItem[]> {
+  return invoke<ShoppingItem[]>("add_shopping_items", { items });
+}
+
+export function toggleShoppingItem(
+  id: string,
+  checked: boolean,
+): Promise<ShoppingItem> {
+  return invoke<ShoppingItem>("toggle_shopping_item", { id, checked });
+}
+
+export function deleteShoppingItem(id: string): Promise<void> {
+  return invoke<void>("delete_shopping_item", { id });
+}
+
+export function clearCheckedShoppingItems(): Promise<number> {
+  return invoke<number>("clear_checked_shopping_items");
 }

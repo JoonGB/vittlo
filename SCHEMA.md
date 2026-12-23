@@ -41,6 +41,26 @@ CREATE INDEX IF NOT EXISTS idx_recipes_updated ON recipes(updated_at);
 CREATE INDEX IF NOT EXISTS idx_recipes_deleted ON recipes(deleted_at);
 ```
 
+### Migración `v2` (`shopping_items`)
+```sql
+CREATE TABLE IF NOT EXISTS shopping_items (
+    id TEXT PRIMARY KEY,              -- UUIDv7
+    name TEXT NOT NULL,
+    quantity REAL,
+    unit TEXT,
+    tag TEXT NOT NULL DEFAULT 'General', -- Etiqueta para agrupar en la lista
+    checked INTEGER NOT NULL DEFAULT 0,  -- 0 = pendiente, 1 = comprado
+    recipe_id TEXT,                      -- Referencia opcional a la receta de origen
+    created_at TEXT NOT NULL,            -- ISO-8601 UTC
+    updated_at TEXT NOT NULL,            -- ISO-8601 UTC
+    deleted_at TEXT,                     -- NULL si activo, ISO-8601 UTC si borrado
+    FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_shopping_deleted ON shopping_items(deleted_at);
+CREATE INDEX IF NOT EXISTS idx_shopping_tag ON shopping_items(tag);
+```
+
 > **Decisión de diseño:** `ingredients_json` y `steps_json` se guardan como JSON dentro de `recipes` para hacer las lecturas, el escalado y el export/import ultra rápidos y sin joins complejos en el MVP.
 
 ## 2. Modelos de Datos (TypeScript / Rust)
@@ -77,6 +97,19 @@ export interface Recipe {
 }
 
 export type RecipeDraft = Omit<Recipe, 'id' | 'created_at' | 'updated_at' | 'deleted_at'>;
+
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  quantity?: number | null;
+  unit?: string | null;
+  tag: string;
+  checked: boolean;
+  recipe_id?: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
+}
 ```
 
 ## 3. Formato de Archivo de Exportación (`recetario_backup.json`)

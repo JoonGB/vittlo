@@ -7,7 +7,10 @@ pub mod scraper;
 use tauri::{AppHandle, Manager, State};
 
 use crate::db::Database;
-use crate::models::{AiImportPayload, MergeStats, Recipe, RecipeDraft, RecipeInput, RecipeSummary};
+use crate::models::{
+    AiImportPayload, MergeStats, Recipe, RecipeDraft, RecipeInput, RecipeSummary, ShoppingItem,
+    ShoppingItemInput,
+};
 
 #[tauri::command]
 fn get_recipes(
@@ -96,6 +99,43 @@ fn import_database_zip(
     db::sync::import_database_zip(&mut conn, &app_data_dir, &zip_base64)
 }
 
+#[tauri::command]
+fn get_shopping_items(db: State<'_, Database>) -> Result<Vec<ShoppingItem>, String> {
+    let conn = db.conn()?;
+    db::shopping::get_shopping_items(&conn)
+}
+
+#[tauri::command]
+fn add_shopping_items(
+    db: State<'_, Database>,
+    items: Vec<ShoppingItemInput>,
+) -> Result<Vec<ShoppingItem>, String> {
+    let mut conn = db.conn()?;
+    db::shopping::add_shopping_items(&mut conn, items)
+}
+
+#[tauri::command]
+fn toggle_shopping_item(
+    db: State<'_, Database>,
+    id: String,
+    checked: bool,
+) -> Result<ShoppingItem, String> {
+    let conn = db.conn()?;
+    db::shopping::toggle_shopping_item(&conn, &id, checked)
+}
+
+#[tauri::command]
+fn delete_shopping_item(db: State<'_, Database>, id: String) -> Result<(), String> {
+    let conn = db.conn()?;
+    db::shopping::delete_shopping_item(&conn, &id)
+}
+
+#[tauri::command]
+fn clear_checked_shopping_items(db: State<'_, Database>) -> Result<usize, String> {
+    let conn = db.conn()?;
+    db::shopping::clear_checked_shopping_items(&conn)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -120,6 +160,11 @@ pub fn run() {
             get_recipe_image_data_url,
             export_database_zip,
             import_database_zip,
+            get_shopping_items,
+            add_shopping_items,
+            toggle_shopping_item,
+            delete_shopping_item,
+            clear_checked_shopping_items,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

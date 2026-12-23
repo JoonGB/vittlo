@@ -77,3 +77,24 @@ export interface MergeStats {
   tags_updated: number;
   tags_skipped: number;
 }
+
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  quantity?: number | null;
+  unit?: string | null;
+  tag: string;
+  checked: boolean;
+  recipe_id?: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+export interface ShoppingItemInput {
+  name: string;
+  quantity?: number | null;
+  unit?: string | null;
+  tag?: string | null;
+  recipe_id?: string | null;
+}

@@ -1,4 +1,5 @@
 pub mod recipes;
+pub mod shopping;
 pub mod sync;
 
 use std::fs;
@@ -47,6 +48,25 @@ CREATE INDEX IF NOT EXISTS idx_recipes_updated ON recipes(updated_at);
 CREATE INDEX IF NOT EXISTS idx_recipes_deleted ON recipes(deleted_at);
 "#;
 
+const MIGRATION_V2: &str = r#"
+CREATE TABLE IF NOT EXISTS shopping_items (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    quantity REAL,
+    unit TEXT,
+    tag TEXT NOT NULL DEFAULT 'General',
+    checked INTEGER NOT NULL DEFAULT 0,
+    recipe_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_shopping_deleted ON shopping_items(deleted_at);
+CREATE INDEX IF NOT EXISTS idx_shopping_tag ON shopping_items(tag);
+"#;
+
 pub struct Database {
     conn: Mutex<Connection>,
 }
@@ -79,6 +99,13 @@ fn run_migrations(conn: &mut Connection) -> Result<(), rusqlite::Error> {
         let tx = conn.transaction()?;
         tx.execute_batch(MIGRATION_V1)?;
         tx.pragma_update(None, "user_version", 1)?;
+        tx.commit()?;
+    }
+
+    if version < 2 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V2)?;
+        tx.pragma_update(None, "user_version", 2)?;
         tx.commit()?;
     }
 

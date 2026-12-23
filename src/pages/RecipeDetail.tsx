@@ -9,11 +9,12 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  ShoppingCart,
   Sun,
   Trash2,
   Users,
 } from "lucide-react";
-import { deleteRecipe, getRecipeById } from "../lib/tauri";
+import { addShoppingItems, deleteRecipe, getRecipeById } from "../lib/tauri";
 import { useRecipeImage } from "../lib/useRecipeImage";
 import { useWakeLock } from "../lib/useWakeLock";
 import type { Recipe } from "../lib/types";
@@ -23,6 +24,7 @@ interface RecipeDetailProps {
   onBack: () => void;
   onEdit: (recipe: Recipe) => void;
   onDeleted: () => void;
+  onOpenShoppingList: () => void;
 }
 
 function formatQuantity(value: number): string {
@@ -37,6 +39,7 @@ export function RecipeDetail({
   onBack,
   onEdit,
   onDeleted,
+  onOpenShoppingList,
 }: RecipeDetailProps) {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,6 +54,8 @@ export function RecipeDetail({
   const [cookingMode, setCookingMode] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [addingToShopping, setAddingToShopping] = useState(false);
+  const [shoppingNotice, setShoppingNotice] = useState<string | null>(null);
 
   const wakeLockStatus = useWakeLock(cookingMode);
   const imageSrc = useRecipeImage(recipe?.image_path);
@@ -62,6 +67,7 @@ export function RecipeDetail({
     setCheckedIngredients(new Set());
     setCompletedSteps(new Set());
     setConfirmDelete(false);
+    setShoppingNotice(null);
 
     getRecipeById(recipeId)
       .then((data) => {
@@ -134,6 +140,41 @@ export function RecipeDetail({
     } catch (err) {
       setError(String(err));
       setDeleting(false);
+    }
+  }
+
+  async function handleAddToShopping() {
+    if (!recipe || recipe.ingredients.length === 0) return;
+
+    const unchecked = recipe.ingredients.filter(
+      (_, idx) => !checkedIngredients.has(idx),
+    );
+    const toAdd = unchecked.length > 0 ? unchecked : recipe.ingredients;
+    const groupTag = recipe.tags[0]?.trim() || "General";
+
+    setAddingToShopping(true);
+    setError(null);
+    setShoppingNotice(null);
+    try {
+      await addShoppingItems(
+        toAdd.map((item) => ({
+          name: item.name,
+          quantity:
+            item.quantity != null
+              ? Math.round(item.quantity * scaleFactor * 100) / 100
+              : null,
+          unit: item.unit,
+          tag: groupTag,
+          recipe_id: recipe.id,
+        })),
+      );
+      setShoppingNotice(
+        `${toAdd.length} ${toAdd.length === 1 ? "ingrediente añadido" : "ingredientes añadidos"} (${groupTag}).`,
+      );
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setAddingToShopping(false);
     }
   }
 
@@ -514,6 +555,40 @@ export function RecipeDetail({
                     );
                   })}
                 </ul>
+              )}
+
+              {!cookingMode && recipe.ingredients.length > 0 && (
+                <div className="mt-3 space-y-2">
+                  <button
+                    type="button"
+                    disabled={addingToShopping}
+                    onClick={handleAddToShopping}
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 transition active:scale-[0.98] disabled:opacity-60"
+                  >
+                    <ShoppingCart className="h-4 w-4 text-amber-700" />
+                    <span>
+                      {addingToShopping
+                        ? "Añadiendo a la compra..."
+                        : checkedIngredients.size > 0 &&
+                            checkedIngredients.size < recipe.ingredients.length
+                          ? `Añadir los ${recipe.ingredients.length - checkedIngredients.size} que faltan a la compra`
+                          : "Añadir ingredientes a la compra"}
+                    </span>
+                  </button>
+
+                  {shoppingNotice && (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
+                      <span>{shoppingNotice}</span>
+                      <button
+                        type="button"
+                        onClick={onOpenShoppingList}
+                        className="shrink-0 font-semibold text-emerald-800 underline"
+                      >
+                        Ver lista
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
             </section>
 

@@ -17,7 +17,7 @@ Trabaja **una sola tarea marcada con `[ ]` por turno**. Al completarla, márcala
 ## Fase 2: Uso Diario en Cocina
 - [x] **2.1 Modo Cocina:** Mantener pantalla encendida (Wake Lock) y texto grande en `RecipeDetail`.
 - [x] **2.2 Gestión de Imágenes Locales:** Guardar/comprimir fotos en `app_data_dir/images/` y soportar exportación en `.zip` con imágenes incluidas.
-- [ ] **2.3 Lista de la Compra:** Nueva tabla `shopping_items`, añadir ingredientes desde una receta y agrupar por etiqueta.
+- [x] **2.3 Lista de la Compra:** Nueva tabla `shopping_items`, añadir ingredientes desde una receta y agrupar por etiqueta.
 - [ ] **2.4 Planificador Semanal:** Vista calendario simple asignando recetas a días y comidas.
 
 ## Fase 3: Escalado y Comercialización (Futuro)

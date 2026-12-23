@@ -154,3 +154,26 @@ pub struct MergeStats {
     pub tags_updated: usize,
     pub tags_skipped: usize,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ShoppingItem {
+    pub id: String,
+    pub name: String,
+    pub quantity: Option<f64>,
+    pub unit: Option<String>,
+    pub tag: String,
+    pub checked: bool,
+    pub recipe_id: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+    pub deleted_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ShoppingItemInput {
+    pub name: String,
+    pub quantity: Option<f64>,
+    pub unit: Option<String>,
+    pub tag: Option<String>,
+    pub recipe_id: Option<String>,
+}
