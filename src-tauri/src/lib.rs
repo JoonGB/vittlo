@@ -1,11 +1,38 @@
 pub mod db;
 pub mod models;
 
-use tauri::Manager;
+use tauri::{Manager, State};
+
+use crate::db::Database;
+use crate::models::{Recipe, RecipeInput, RecipeSummary};
 
 #[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
+fn get_recipes(
+    db: State<'_, Database>,
+    query: Option<String>,
+    tag: Option<String>,
+    category: Option<String>,
+) -> Result<Vec<RecipeSummary>, String> {
+    let conn = db.conn()?;
+    db::recipes::get_recipes(&conn, query.as_deref(), tag.as_deref(), category.as_deref())
+}
+
+#[tauri::command]
+fn get_recipe_by_id(db: State<'_, Database>, id: String) -> Result<Recipe, String> {
+    let conn = db.conn()?;
+    db::recipes::get_recipe_by_id(&conn, &id)
+}
+
+#[tauri::command]
+fn save_recipe(db: State<'_, Database>, recipe: RecipeInput) -> Result<Recipe, String> {
+    let mut conn = db.conn()?;
+    db::recipes::save_recipe(&mut conn, recipe)
+}
+
+#[tauri::command]
+fn delete_recipe(db: State<'_, Database>, id: String) -> Result<(), String> {
+    let conn = db.conn()?;
+    db::recipes::delete_recipe(&conn, &id)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -14,11 +41,16 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let app_data_dir = app.path().app_data_dir()?;
-            let database = db::Database::init(&app_data_dir)?;
+            let database = Database::init(&app_data_dir)?;
             app.manage(database);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![
+            get_recipes,
+            get_recipe_by_id,
+            save_recipe,
+            delete_recipe,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

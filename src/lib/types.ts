@@ -1,0 +1,60 @@
+export interface Ingredient {
+  name: string;
+  quantity: number | null;
+  unit: string | null;
+  note?: string;
+}
+
+export interface Step {
+  order: number;
+  instruction: string;
+}
+
+export interface Recipe {
+  id: string;
+  title: string;
+  description?: string | null;
+  image_path?: string | null;
+  source_url?: string | null;
+  servings: number;
+  prep_time_min?: number | null;
+  cook_time_min?: number | null;
+  ingredients: Ingredient[];
+  steps: Step[];
+  tags: string[];
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+export type RecipeDraft = Omit<
+  Recipe,
+  "id" | "created_at" | "updated_at" | "deleted_at"
+>;
+
+export interface RecipeInput extends RecipeDraft {
+  id?: string | null;
+}
+
+export interface RecipeSummary {
+  id: string;
+  title: string;
+  description?: string | null;
+  image_path?: string | null;
+  servings: number;
+  prep_time_min?: number | null;
+  cook_time_min?: number | null;
+  tags: string[];
+  updated_at: string;
+}
+
+export type TagKind = "category" | "tag" | "tool";
+
+export interface Tag {
+  id: string;
+  name: string;
+  kind: TagKind;
+  updated_at: string;
+  deleted_at?: string | null;
+}
