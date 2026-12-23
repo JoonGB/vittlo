@@ -25,3 +25,6 @@ Nombre temporal: `Vittlo`.
 5. **Imágenes fuera de SQLite:** Guarda imágenes en el directorio `app_data_dir/images/{uuid}.webp` (o `.jpg`). En SQLite solo se guarda el nombre de archivo relativo.
 6. **UI Mobile-First:** Diseña pensando en pantalla vertical de Android (navegación inferior fija, botones grandes táctiles, soporte de *safe areas*). Sin dependencias pesadas de UI (usa Tailwind puro).
 7. **Código limpio y conciso:** No escribas comentarios obvios. No generes archivos de test salvo que se pida explícitamente. Prioriza tipado fuerte en Rust (`serde`) y TypeScript.
+
+## 4. Flujo de Trabajo
+- Al finalizar cada tarea del `ROADMAP.md` y verificar que compila, proporciona siempre al final del resumen los comandos exactos de `git add`, `git commit` (con mensaje en formato Conventional Commits) y `git push`.
