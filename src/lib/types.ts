@@ -58,3 +58,13 @@ export interface Tag {
   updated_at: string;
   deleted_at?: string | null;
 }
+
+export type AiProvider = "gemini" | "openai";
+
+export interface AiImportPayload {
+  text?: string | null;
+  image_base64?: string | null;
+  mime_type?: string | null;
+  api_key: string;
+  provider: AiProvider;
+}

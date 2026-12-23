@@ -11,7 +11,7 @@ Trabaja **una sola tarea marcada con `[ ]` por turno**. Al completarla, márcala
   - Vista `RecipeDetail` (ingredientes con checklist, pasos, botón escalar raciones en memoria).
   - Vista `RecipeEditor` (formulario manual para crear/editar receta).
 - [x] **1.5 Scraper Local URL (JSON-LD):** Implementar `scrape_recipe_url` en Rust y conectarlo a la vista `Import` para pre-rellenar `RecipeEditor`.
-- [ ] **1.6 Importador IA (BYOK):** Implementar `import_recipe_with_ai` en Rust (soporte texto pegado + imagen/foto en base64 hacia API de Gemini) y pantalla `Settings` para guardar la API Key.
+- [x] **1.6 Importador IA (BYOK):** Implementar `import_recipe_with_ai` en Rust (soporte texto pegado + imagen/foto en base64 hacia API de Gemini) y pantalla `Settings` para guardar la API Key.
 - [ ] **1.7 Portabilidad PC <-> Móvil:** Implementar `export_database_json` e `import_database_json` (con lógica de merge por `updated_at`) y botones en `Settings`.
 
 ## Fase 2: Uso Diario en Cocina

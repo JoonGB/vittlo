@@ -1,3 +1,4 @@
+pub mod ai;
 pub mod db;
 pub mod models;
 pub mod scraper;
@@ -5,7 +6,7 @@ pub mod scraper;
 use tauri::{Manager, State};
 
 use crate::db::Database;
-use crate::models::{Recipe, RecipeDraft, RecipeInput, RecipeSummary};
+use crate::models::{AiImportPayload, Recipe, RecipeDraft, RecipeInput, RecipeSummary};
 
 #[tauri::command]
 fn get_recipes(
@@ -41,10 +42,16 @@ async fn scrape_recipe_url(url: String) -> Result<RecipeDraft, String> {
     scraper::jsonld::scrape_recipe_url(&url).await
 }
 
+#[tauri::command]
+async fn import_recipe_with_ai(payload: AiImportPayload) -> Result<RecipeDraft, String> {
+    ai::importer::import_recipe_with_ai(payload).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_store::Builder::new().build())
         .setup(|app| {
             let app_data_dir = app.path().app_data_dir()?;
             let database = Database::init(&app_data_dir)?;
@@ -57,6 +64,7 @@ pub fn run() {
             save_recipe,
             delete_recipe,
             scrape_recipe_url,
+            import_recipe_with_ai,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

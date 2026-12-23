@@ -242,7 +242,7 @@ export function RecipeEditor({
       >
         {isImportedDraft && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            Receta importada desde URL. Revisa los campos y pulsa{" "}
+            Receta importada. Revisa los campos y pulsa{" "}
             <span className="font-semibold">Guardar</span> para añadirla a tu
             recetario.
           </div>

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  AiImportPayload,
   Recipe,
   RecipeDraft,
   RecipeInput,
@@ -32,4 +33,10 @@ export function deleteRecipe(id: string): Promise<void> {
 
 export function scrapeRecipeUrl(url: string): Promise<RecipeDraft> {
   return invoke<RecipeDraft>("scrape_recipe_url", { url });
+}
+
+export function importRecipeWithAi(
+  payload: AiImportPayload,
+): Promise<RecipeDraft> {
+  return invoke<RecipeDraft>("import_recipe_with_ai", { payload });
 }

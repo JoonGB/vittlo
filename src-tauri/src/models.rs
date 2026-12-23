@@ -116,3 +116,21 @@ pub struct Tag {
     pub updated_at: String,
     pub deleted_at: Option<String>,
 }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum AiProvider {
+    #[default]
+    Gemini,
+    Openai,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AiImportPayload {
+    pub text: Option<String>,
+    pub image_base64: Option<String>,
+    pub mime_type: Option<String>,
+    pub api_key: String,
+    #[serde(default)]
+    pub provider: AiProvider,
+}

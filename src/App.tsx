@@ -5,17 +5,19 @@ import { Home } from "./pages/Home";
 import { Import } from "./pages/Import";
 import { RecipeDetail } from "./pages/RecipeDetail";
 import { RecipeEditor } from "./pages/RecipeEditor";
+import { Settings } from "./pages/Settings";
 import "./App.css";
 
 type Route =
   | { view: "home" }
   | { view: "import" }
+  | { view: "settings" }
   | { view: "detail"; recipeId: string }
   | {
       view: "editor";
       recipe: Recipe | null;
       draft?: RecipeDraft | null;
-      returnTo: "home" | "import" | { detail: string };
+      returnTo: "home" | "import" | "settings" | { detail: string };
     };
 
 function App() {
@@ -29,7 +31,7 @@ function App() {
     setRoute({ view: "home" });
   }
 
-  function openNewRecipe(returnTo: "home" | "import" = "home") {
+  function openNewRecipe(returnTo: "home" | "import" | "settings" = "home") {
     setRoute({ view: "editor", recipe: null, draft: null, returnTo });
   }
 
@@ -47,6 +49,7 @@ function App() {
             onSelectHome={() => goHome()}
             onSelectImport={() => setRoute({ view: "import" })}
             onSelectNewRecipe={() => openNewRecipe("home")}
+            onSelectSettings={() => setRoute({ view: "settings" })}
           />
         </>
       )}
@@ -63,12 +66,27 @@ function App() {
               })
             }
             onCreateManual={() => openNewRecipe("import")}
+            onOpenSettings={() => setRoute({ view: "settings" })}
           />
           <BottomNav
             active="import"
             onSelectHome={() => goHome()}
             onSelectImport={() => setRoute({ view: "import" })}
             onSelectNewRecipe={() => openNewRecipe("import")}
+            onSelectSettings={() => setRoute({ view: "settings" })}
+          />
+        </>
+      )}
+
+      {route.view === "settings" && (
+        <>
+          <Settings />
+          <BottomNav
+            active="settings"
+            onSelectHome={() => goHome()}
+            onSelectImport={() => setRoute({ view: "import" })}
+            onSelectNewRecipe={() => openNewRecipe("settings")}
+            onSelectSettings={() => setRoute({ view: "settings" })}
           />
         </>
       )}
@@ -98,6 +116,8 @@ function App() {
               goHome();
             } else if (route.returnTo === "import") {
               setRoute({ view: "import" });
+            } else if (route.returnTo === "settings") {
+              setRoute({ view: "settings" });
             } else {
               setRoute({ view: "detail", recipeId: route.returnTo.detail });
             }
