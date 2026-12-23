@@ -1,15 +1,22 @@
 import { useState } from "react";
 import { BottomNav } from "./components/BottomNav";
-import type { Recipe } from "./lib/types";
+import type { Recipe, RecipeDraft } from "./lib/types";
 import { Home } from "./pages/Home";
+import { Import } from "./pages/Import";
 import { RecipeDetail } from "./pages/RecipeDetail";
 import { RecipeEditor } from "./pages/RecipeEditor";
 import "./App.css";
 
 type Route =
   | { view: "home" }
+  | { view: "import" }
   | { view: "detail"; recipeId: string }
-  | { view: "editor"; recipe: Recipe | null; returnToId?: string };
+  | {
+      view: "editor";
+      recipe: Recipe | null;
+      draft?: RecipeDraft | null;
+      returnTo: "home" | "import" | { detail: string };
+    };
 
 function App() {
   const [route, setRoute] = useState<Route>({ view: "home" });
@@ -22,8 +29,8 @@ function App() {
     setRoute({ view: "home" });
   }
 
-  function openNewRecipe() {
-    setRoute({ view: "editor", recipe: null });
+  function openNewRecipe(returnTo: "home" | "import" = "home") {
+    setRoute({ view: "editor", recipe: null, draft: null, returnTo });
   }
 
   return (
@@ -33,12 +40,35 @@ function App() {
           <Home
             refreshKey={refreshKey}
             onSelectRecipe={(recipeId) => setRoute({ view: "detail", recipeId })}
-            onCreateRecipe={openNewRecipe}
+            onCreateRecipe={() => openNewRecipe("home")}
           />
           <BottomNav
             active="home"
             onSelectHome={() => goHome()}
-            onSelectNewRecipe={openNewRecipe}
+            onSelectImport={() => setRoute({ view: "import" })}
+            onSelectNewRecipe={() => openNewRecipe("home")}
+          />
+        </>
+      )}
+
+      {route.view === "import" && (
+        <>
+          <Import
+            onImported={(draft) =>
+              setRoute({
+                view: "editor",
+                recipe: null,
+                draft,
+                returnTo: "import",
+              })
+            }
+            onCreateManual={() => openNewRecipe("import")}
+          />
+          <BottomNav
+            active="import"
+            onSelectHome={() => goHome()}
+            onSelectImport={() => setRoute({ view: "import" })}
+            onSelectNewRecipe={() => openNewRecipe("import")}
           />
         </>
       )}
@@ -48,7 +78,12 @@ function App() {
           recipeId={route.recipeId}
           onBack={() => goHome()}
           onEdit={(recipe) =>
-            setRoute({ view: "editor", recipe, returnToId: recipe.id })
+            setRoute({
+              view: "editor",
+              recipe,
+              draft: null,
+              returnTo: { detail: recipe.id },
+            })
           }
           onDeleted={() => goHome(true)}
         />
@@ -57,11 +92,14 @@ function App() {
       {route.view === "editor" && (
         <RecipeEditor
           initialRecipe={route.recipe}
+          initialDraft={route.draft}
           onCancel={() => {
-            if (route.returnToId) {
-              setRoute({ view: "detail", recipeId: route.returnToId });
-            } else {
+            if (route.returnTo === "home") {
               goHome();
+            } else if (route.returnTo === "import") {
+              setRoute({ view: "import" });
+            } else {
+              setRoute({ view: "detail", recipeId: route.returnTo.detail });
             }
           }}
           onSaved={(saved) => {

@@ -9,10 +9,17 @@ import {
   X,
 } from "lucide-react";
 import { saveRecipe } from "../lib/tauri";
-import type { Ingredient, Recipe, RecipeInput, Step } from "../lib/types";
+import type {
+  Ingredient,
+  Recipe,
+  RecipeDraft,
+  RecipeInput,
+  Step,
+} from "../lib/types";
 
 interface RecipeEditorProps {
   initialRecipe?: Recipe | null;
+  initialDraft?: RecipeDraft | null;
   onCancel: () => void;
   onSaved: (recipe: Recipe) => void;
 }
@@ -44,33 +51,30 @@ function parseOptionalFloat(value: string): number | null {
 
 export function RecipeEditor({
   initialRecipe,
+  initialDraft,
   onCancel,
   onSaved,
 }: RecipeEditorProps) {
-  const [title, setTitle] = useState(initialRecipe?.title ?? "");
-  const [description, setDescription] = useState(
-    initialRecipe?.description ?? "",
-  );
-  const [servings, setServings] = useState(
-    String(initialRecipe?.servings ?? 2),
-  );
+  const source = initialRecipe ?? initialDraft ?? null;
+  const isEditing = Boolean(initialRecipe);
+  const isImportedDraft = !isEditing && Boolean(initialDraft);
+
+  const [title, setTitle] = useState(source?.title ?? "");
+  const [description, setDescription] = useState(source?.description ?? "");
+  const [servings, setServings] = useState(String(source?.servings ?? 2));
   const [prepTime, setPrepTime] = useState(
-    initialRecipe?.prep_time_min != null
-      ? String(initialRecipe.prep_time_min)
-      : "",
+    source?.prep_time_min != null ? String(source.prep_time_min) : "",
   );
   const [cookTime, setCookTime] = useState(
-    initialRecipe?.cook_time_min != null
-      ? String(initialRecipe.cook_time_min)
-      : "",
+    source?.cook_time_min != null ? String(source.cook_time_min) : "",
   );
-  const [sourceUrl, setSourceUrl] = useState(initialRecipe?.source_url ?? "");
-  const [notes, setNotes] = useState(initialRecipe?.notes ?? "");
-  const [tags, setTags] = useState<string[]>(initialRecipe?.tags ?? []);
+  const [sourceUrl, setSourceUrl] = useState(source?.source_url ?? "");
+  const [notes, setNotes] = useState(source?.notes ?? "");
+  const [tags, setTags] = useState<string[]>(source?.tags ?? []);
   const [tagInput, setTagInput] = useState("");
   const [ingredients, setIngredients] = useState<IngredientFormRow[]>(() =>
-    initialRecipe && initialRecipe.ingredients.length > 0
-      ? initialRecipe.ingredients.map((item) => ({
+    source && source.ingredients.length > 0
+      ? source.ingredients.map((item) => ({
           name: item.name,
           quantity: item.quantity != null ? String(item.quantity) : "",
           unit: item.unit ?? "",
@@ -79,8 +83,8 @@ export function RecipeEditor({
       : [emptyIngredient()],
   );
   const [steps, setSteps] = useState<string[]>(() =>
-    initialRecipe && initialRecipe.steps.length > 0
-      ? [...initialRecipe.steps]
+    source && source.steps.length > 0
+      ? [...source.steps]
           .sort((a, b) => a.order - b.order)
           .map((s) => s.instruction)
       : [""],
@@ -212,7 +216,11 @@ export function RecipeEditor({
           </button>
 
           <h1 className="text-base font-semibold text-stone-900">
-            {initialRecipe ? "Editar receta" : "Nueva receta"}
+            {isEditing
+              ? "Editar receta"
+              : isImportedDraft
+                ? "Revisar receta"
+                : "Nueva receta"}
           </h1>
 
           <button
@@ -232,6 +240,14 @@ export function RecipeEditor({
         onSubmit={handleSubmit}
         className="mx-auto max-w-2xl space-y-6 px-4 pt-5"
       >
+        {isImportedDraft && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            Receta importada desde URL. Revisa los campos y pulsa{" "}
+            <span className="font-semibold">Guardar</span> para añadirla a tu
+            recetario.
+          </div>
+        )}
+
         {error && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}

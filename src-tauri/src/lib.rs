@@ -1,10 +1,11 @@
 pub mod db;
 pub mod models;
+pub mod scraper;
 
 use tauri::{Manager, State};
 
 use crate::db::Database;
-use crate::models::{Recipe, RecipeInput, RecipeSummary};
+use crate::models::{Recipe, RecipeDraft, RecipeInput, RecipeSummary};
 
 #[tauri::command]
 fn get_recipes(
@@ -35,6 +36,11 @@ fn delete_recipe(db: State<'_, Database>, id: String) -> Result<(), String> {
     db::recipes::delete_recipe(&conn, &id)
 }
 
+#[tauri::command]
+async fn scrape_recipe_url(url: String) -> Result<RecipeDraft, String> {
+    scraper::jsonld::scrape_recipe_url(&url).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -50,6 +56,7 @@ pub fn run() {
             get_recipe_by_id,
             save_recipe,
             delete_recipe,
+            scrape_recipe_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,5 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Recipe, RecipeInput, RecipeSummary } from "./types";
+import type {
+  Recipe,
+  RecipeDraft,
+  RecipeInput,
+  RecipeSummary,
+} from "./types";
 
 export function getRecipes(
   query?: string,
@@ -23,4 +28,8 @@ export function saveRecipe(recipe: RecipeInput): Promise<Recipe> {
 
 export function deleteRecipe(id: string): Promise<void> {
   return invoke<void>("delete_recipe", { id });
+}
+
+export function scrapeRecipeUrl(url: string): Promise<RecipeDraft> {
+  return invoke<RecipeDraft>("scrape_recipe_url", { url });
 }
